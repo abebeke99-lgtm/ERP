@@ -10,3 +10,7 @@ backend/.env.*
 !backend/.env.example
 frontend/dist/
 backend/coverage/
+
+.env
+**/.env
+node_modules/

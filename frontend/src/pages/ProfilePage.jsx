@@ -6,8 +6,9 @@ import PageHeader from "../components/common/PageHeader.jsx";
 import FeedbackMessage from "../components/FeedbackMessage.jsx";
 import Icon from "../components/Icon.jsx";
 import Loader from "../components/Loader.jsx";
-import { getApiError } from "../services/api.js";
+import { api, getApiError } from "../services/api.ts";
 import { useAuth } from "../context/AuthContext.jsx";
+import { isValidPassword, PASSWORD_POLICY_MESSAGE } from "../services/passwordPolicy.js";
 
 function initials(user) {
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.username || user?.email || "U";
@@ -24,16 +25,20 @@ export default function ProfilePage() {
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [preferences, setPreferences] = useState({ emailEnabled: true, taskEnabled: true, securityEnabled: true });
 
   useEffect(() => {
     let active = true;
-    refreshProfile()
-      .catch((requestError) => {
-        if (active) setError(getApiError(requestError));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    Promise.all([
+      refreshProfile(),
+      api.get("/auth/notification-preferences")
+    ]).then(([, preferenceResponse]) => {
+      if (active) setPreferences(preferenceResponse.data.preference);
+    }).catch((requestError) => {
+      if (active) setError(getApiError(requestError));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
     return () => { active = false; };
   }, []);
 
@@ -41,6 +46,10 @@ export default function ProfilePage() {
     event.preventDefault();
     setError("");
     setNotice("");
+    if (!isValidPassword(newPassword)) {
+      setError(PASSWORD_POLICY_MESSAGE);
+      return;
+    }
     setSubmitting(true);
     try {
       const result = await changePassword({ currentPassword, newPassword });
@@ -50,6 +59,16 @@ export default function ProfilePage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function savePreferences(nextPreferences) {
+    setError("");
+    setNotice("");
+    try {
+      const { data } = await api.put("/auth/notification-preferences", nextPreferences);
+      setPreferences(data.preference);
+      setNotice("Notification preferences updated.");
+    } catch (requestError) { setError(getApiError(requestError)); }
   }
 
   const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.username || user?.email || "Your account";
@@ -129,15 +148,19 @@ export default function ProfilePage() {
                     id="profile-new-password"
                     autoComplete="new-password"
                     className="form-input"
-                    maxLength={72}
-                    minLength={12}
+                    maxLength={12}
+                    minLength={6}
+                    onInvalid={(event) => event.currentTarget.setCustomValidity(PASSWORD_POLICY_MESSAGE)}
                     required
                     type={passwordType}
                     value={newPassword}
-                    onChange={(event) => setNewPassword(event.target.value)}
+                    onChange={(event) => {
+                      event.currentTarget.setCustomValidity("");
+                      setNewPassword(event.target.value);
+                    }}
                   />
                 </label>
-                <p className="text-xs leading-5 text-slate-500">Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol.</p>
+                <p className="text-xs leading-5 text-slate-500">{PASSWORD_POLICY_MESSAGE}</p>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                   <button
@@ -157,6 +180,18 @@ export default function ProfilePage() {
               </form>
             </section>
           </div>
+
+          <section className="surface-card p-5 sm:p-6" aria-labelledby="notification-preferences-title">
+            <h2 id="notification-preferences-title" className="text-lg font-semibold text-slate-900">Notification preferences</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {[['emailEnabled','Email notifications'],['taskEnabled','Task notifications'],['securityEnabled','Security notifications']].map(([key,label]) => (
+                <label className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 text-sm text-slate-700" key={key}>
+                  <input type="checkbox" checked={preferences[key]} onChange={(event) => savePreferences({ ...preferences, [key]: event.target.checked })} />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </section>
         </>
       )}
     </div>

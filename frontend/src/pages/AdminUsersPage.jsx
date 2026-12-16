@@ -13,7 +13,8 @@ import StatsCard from "../components/StatsCard.jsx";
 import DataTable from "../components/DataTable.jsx";
 import FeedbackMessage from "../components/FeedbackMessage.jsx";
 import Loader from "../components/Loader.jsx";
-import { getApiError } from "../services/api.js";
+import { getApiError } from "../services/api.ts";
+import { isValidPassword, PASSWORD_POLICY_MESSAGE } from "../services/passwordPolicy.js";
 import {
   createAdminUser,
   getAdminUserSummary,
@@ -22,7 +23,7 @@ import {
   listAdminUsers,
   resetAdminUserPassword,
   updateAdminUser
-} from "../services/adminService.js";
+} from "../services/adminService.ts";
 
 const USER_STATUSES = [
   { value: "active", label: "Active" },
@@ -170,6 +171,10 @@ export default function AdminUsersPage({ page }) {
 
   async function saveUser(event) {
     event.preventDefault();
+    if (form.mode === "create" && !isValidPassword(form.values.password)) {
+      setError(PASSWORD_POLICY_MESSAGE);
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -192,6 +197,10 @@ export default function AdminUsersPage({ page }) {
 
   async function savePassword(event) {
     event.preventDefault();
+    if (!isValidPassword(resetValues.password)) {
+      setError(PASSWORD_POLICY_MESSAGE);
+      return;
+    }
     if (resetValues.password !== resetValues.confirmPassword) {
       setError("Passwords do not match.");
       return;
@@ -348,8 +357,8 @@ export default function AdminUsersPage({ page }) {
             )}
             {form.mode === "create" && (
               <>
-                <InputField id="initial-password" label="Initial password" hint="At least 12 characters with upper/lowercase, a number, and a symbol." minLength={12} required type="password" value={form.values.password} onChange={(event) => updateForm("password", event.target.value)} />
-                <InputField id="confirm-password" label="Confirm password" minLength={12} required type="password" value={form.values.confirmPassword} onChange={(event) => updateForm("confirmPassword", event.target.value)} />
+                <InputField id="initial-password" label="Initial password" hint={PASSWORD_POLICY_MESSAGE} minLength={6} maxLength={12} onInvalid={(event) => event.currentTarget.setCustomValidity(PASSWORD_POLICY_MESSAGE)} required type="password" value={form.values.password} onChange={(event) => { event.currentTarget.setCustomValidity(""); updateForm("password", event.target.value); }} />
+                <InputField id="confirm-password" label="Confirm password" minLength={6} maxLength={12} onInvalid={(event) => event.currentTarget.setCustomValidity(PASSWORD_POLICY_MESSAGE)} required type="password" value={form.values.confirmPassword} onChange={(event) => { event.currentTarget.setCustomValidity(""); updateForm("confirmPassword", event.target.value); }} />
                 <SelectField id="new-user-status" label="Account status" required value={form.values.status} onChange={(event) => updateForm("status", event.target.value)}>
                   {USER_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
                 </SelectField>
@@ -370,8 +379,8 @@ export default function AdminUsersPage({ page }) {
         description={resetTarget ? `Set a new password for ${nameOf(resetTarget)}. Their active JWT sessions will be revoked.` : ""}
       >
         <form className="space-y-4" onSubmit={savePassword}>
-          <InputField id="reset-password" label="New password" hint="At least 12 characters with upper/lowercase, a number, and a symbol." minLength={12} required type="password" value={resetValues.password} onChange={(event) => setResetValues((current) => ({ ...current, password: event.target.value }))} />
-          <InputField id="reset-password-confirm" label="Confirm new password" minLength={12} required type="password" value={resetValues.confirmPassword} onChange={(event) => setResetValues((current) => ({ ...current, confirmPassword: event.target.value }))} />
+          <InputField id="reset-password" label="New password" hint={PASSWORD_POLICY_MESSAGE} minLength={6} maxLength={12} onInvalid={(event) => event.currentTarget.setCustomValidity(PASSWORD_POLICY_MESSAGE)} required type="password" value={resetValues.password} onChange={(event) => { event.currentTarget.setCustomValidity(""); setResetValues((current) => ({ ...current, password: event.target.value })); }} />
+          <InputField id="reset-password-confirm" label="Confirm new password" minLength={6} maxLength={12} onInvalid={(event) => event.currentTarget.setCustomValidity(PASSWORD_POLICY_MESSAGE)} required type="password" value={resetValues.confirmPassword} onChange={(event) => { event.currentTarget.setCustomValidity(""); setResetValues((current) => ({ ...current, confirmPassword: event.target.value })); }} />
           <div className="flex justify-end gap-2">
             <Button disabled={saving} onClick={() => setResetTarget(null)} type="button" variant="secondary">Cancel</Button>
             <Button disabled={saving} type="submit">{saving ? "Resetting…" : "Reset password"}</Button>

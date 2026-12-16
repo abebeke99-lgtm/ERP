@@ -3,7 +3,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { config, assertDatabaseConfig } = require("../src/config/env");
 const { connectDatabase, disconnectDatabase, prisma } = require("../src/config/database");
-const { hashPassword } = require("../src/services/passwordPolicy");
+const { hashPassword, isValidPassword, PASSWORD_POLICY_MESSAGE } = require("../src/services/passwordPolicy");
 
 const username = "admin";
 const email = "admin@smart-erp.local";
@@ -30,7 +30,10 @@ async function createAdmin() {
     throw new Error("The Administrator role is missing. Apply migrations and seed the approved system roles before creating the admin.");
   }
 
-  const password = crypto.randomBytes(36).toString("base64url");
+  const password = crypto.randomBytes(36).toString("base64url").slice(0, 12);
+  if (!isValidPassword(password)) {
+    throw new Error(PASSWORD_POLICY_MESSAGE);
+  }
   await fs.mkdir(path.dirname(credentialsPath), { recursive: true });
   await fs.writeFile(
     credentialsPath,

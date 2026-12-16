@@ -12,8 +12,8 @@ import DataTable from "../components/DataTable.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
 import FeedbackMessage from "../components/FeedbackMessage.jsx";
 import Loader from "../components/Loader.jsx";
-import { getApiError } from "../services/api.js";
-import { createAdminDepartment, deleteAdminDepartment, listAdminDepartments, listAdminUsers, updateAdminDepartment } from "../services/adminService.js";
+import { getApiError } from "../services/api.ts";
+import { createAdminDepartment, deleteAdminDepartment, listAdminDepartments, listAdminUsers, updateAdminDepartment } from "../services/adminService.ts";
 
 function managerName(user) {
   if (!user) return "Unassigned";

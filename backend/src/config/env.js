@@ -9,12 +9,27 @@ const config = {
   databaseUrl: process.env.DATABASE_URL,
   directUrl: process.env.DIRECT_URL,
   databaseName: process.env.DATABASE_NAME || "smart_erp",
+  adminEmailDomain: (process.env.ADMIN_EMAIL_DOMAIN || "gmail.com").trim().toLowerCase(),
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "15m",
   jwtIssuer: "smart-erp-api",
   jwtAudience: "smart-erp-client",
-  clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173"
+  clientOrigin: process.env.FRONTEND_URL || process.env.CLIENT_ORIGIN || "http://localhost:5173",
+  clientOrigins: [],
+  smtpHost: process.env.SMTP_HOST,
+  smtpPort: Number(process.env.SMTP_PORT || 587),
+  smtpSecure: process.env.SMTP_SECURE === "true",
+  smtpUser: process.env.SMTP_USER,
+  smtpPass: process.env.SMTP_PASS,
+  smtpFrom: process.env.SMTP_FROM
 };
+
+config.clientOrigins = [...new Set([
+  config.clientOrigin,
+  ...(config.nodeEnv === "development"
+    ? ["http://localhost:3000", "http://127.0.0.1:3000"]
+    : [])
+])];
 
 function assertPostgresUrl(value, name) {
   if (!value || !value.trim()) {
@@ -64,6 +79,9 @@ function assertRequiredConfig() {
   }
   if (!/^\d+[smhd]$/.test(config.jwtExpiresIn)) {
     throw new Error("JWT_EXPIRES_IN must be a duration such as 15m, 1h, or 1d.");
+  }
+  if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(config.adminEmailDomain)) {
+    throw new Error("ADMIN_EMAIL_DOMAIN must be a valid email domain.");
   }
 }
 

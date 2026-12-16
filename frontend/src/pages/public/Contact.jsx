@@ -3,7 +3,7 @@ import Alert from "../../components/common/Alert.jsx";
 import Icon from "../../components/Icon.jsx";
 import InputField from "../../components/common/InputField.jsx";
 import TextAreaField from "../../components/common/TextAreaField.jsx";
-import { api, getApiError } from "../../services/api.js";
+import { api, getApiError } from "../../services/api.ts";
 
 const contactItems = [
   { icon: "phone", label: "Phone", value: "0986481821", href: "tel:0986481821" },

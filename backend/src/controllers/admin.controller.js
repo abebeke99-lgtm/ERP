@@ -1,5 +1,5 @@
 const { prisma } = require("../config/database");
-const { hashPassword, isValidPassword } = require("../services/passwordPolicy");
+const { hashPassword, isValidPassword, PASSWORD_POLICY_MESSAGE } = require("../services/passwordPolicy");
 
 const USER_STATUSES = ["active", "invited", "suspended"];
 const PERMISSION_ACTIONS = ["read", "create", "update", "delete", "approve", "export", "manage"];
@@ -249,7 +249,7 @@ async function createUser(req, res, next) {
     const email = requiredText(body.email, "Email", 254).toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw httpError(400, "Enter a valid email address.");
     if (!isValidPassword(body.password)) {
-      throw httpError(400, "Password must be at least 12 characters with upper- and lowercase letters, a number, and a symbol (maximum 72 UTF-8 bytes).");
+      throw httpError(400, PASSWORD_POLICY_MESSAGE);
     }
     const role = await resolveRole(body.role);
     const department = body.department ? await resolveDepartment(body.department) : null;
@@ -346,27 +346,37 @@ async function resetUserPassword(req, res, next) {
     const id = objectId(req.params.id, "User ID");
     const body = requestBody(req.body, ["password"]);
     if (!isValidPassword(body.password)) {
-      throw httpError(400, "Password must be at least 12 characters with upper- and lowercase letters, a number, and a symbol (maximum 72 UTF-8 bytes).");
+      throw httpError(400, PASSWORD_POLICY_MESSAGE);
     }
     if (!await prisma.user.findUnique({ where: { id }, select: { id: true } })) {
       return res.status(404).json({ error: "User not found." });
     }
-    await prisma.$transaction([
-      prisma.user.update({
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
         where: { id },
-        data: { passwordHash: await hashPassword(body.password), tokenVersion: { increment: 1 } }
-      }),
-      prisma.auditLog.create({
+        data: {
+          passwordHash: await hashPassword(body.password),
+          tokenVersion: { increment: 1 },
+          mustChangePassword: true,
+          failedLoginCount: 0,
+          lockedUntil: null
+        }
+      });
+      await tx.refreshSession.updateMany({
+        where: { userId: id, revokedAt: null },
+        data: { revokedAt: new Date() }
+      });
+      await tx.auditLog.create({
         data: {
           actorId: req.user.id || req.user._id,
           actorRole: req.user.role?.slug || "administrator",
           action: "admin.user_password_reset",
           resource: "admin_user",
           resourceId: id,
-          changes: { fields: ["password"] }
+          changes: { fields: ["password", "mustChangePassword", "sessions_revoked"] }
         }
-      })
-    ]);
+      });
+    });
     return res.status(204).end();
   } catch (error) {
     return writeConflict(error, next);

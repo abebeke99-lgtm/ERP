@@ -24,6 +24,8 @@ import Home from "./pages/public/Home.jsx";
 import About from "./pages/public/About.jsx";
 import Contact from "./pages/public/Contact.jsx";
 import Services from "./pages/public/Services.jsx";
+import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
+import LeaveTypesPage from "./pages/LeaveTypesPage.jsx";
 
 function RoleHomeRedirect() {
   const { user } = useAuth();
@@ -95,6 +97,7 @@ function pageElement(page) {
   if (page.pageType === "adminRoles") content = <AdminRolesPage page={page} />;
   if (page.pageType === "adminPermissions") content = <AdminPermissionsPage page={page} />;
   if (page.pageType === "adminDepartments") content = <AdminDepartmentsPage page={page} />;
+  if (page.pageType === "leaveTypes") content = <LeaveTypesPage page={page} />;
 
   return (
     <RoleProtectedRoute accessKey={page.path}>
@@ -124,6 +127,7 @@ export const router = createBrowserRouter([
     ]
   },
   { path: "/login", element: <AuthPage mode="login" /> },
+  { path: "/reset-password", element: <ResetPasswordPage /> },
   { path: "/register", element: <AuthPage mode="register" /> },
   { path: "/change-password", element: <RequireAuth><ChangePasswordPage /></RequireAuth> },
   ...roleRoutes,

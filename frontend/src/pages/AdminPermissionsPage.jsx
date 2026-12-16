@@ -10,8 +10,8 @@ import DataTable from "../components/DataTable.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
 import FeedbackMessage from "../components/FeedbackMessage.jsx";
 import Loader from "../components/Loader.jsx";
-import { getApiError } from "../services/api.js";
-import { createAdminPermission, deleteAdminPermission, listAdminPermissions, updateAdminPermission } from "../services/adminService.js";
+import { getApiError } from "../services/api.ts";
+import { createAdminPermission, deleteAdminPermission, listAdminPermissions, updateAdminPermission } from "../services/adminService.ts";
 
 const ACTIONS = ["read", "create", "update", "delete", "approve", "export", "manage"];
 

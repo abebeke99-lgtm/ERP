@@ -6,25 +6,44 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "check": "node --check config/db.js && node --check src/server.js && node --check src/app.js && node --check src/config/env.js && node --check src/config/database.js && node --check src/controllers/auth.controller.js && node --check src/controllers/task.controller.js && node --check src/controllers/notification.controller.js && node --check src/controllers/admin.controller.js && node --check src/controllers/contact.controller.js && node --check src/services/contactValidation.js && node --check src/routes/contact.routes.js && node --check src/middleware/auth.js && node --check scripts/server.js && node --check scripts/seedRoles.js && node --check scripts/create-admin.js && node --check scripts/verifyDatabase.js && node --check test/contactValidation.test.js",
+    "build": "tsc --project tsconfig.json",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "check": "node --check src/server.js && node --check src/app.js && node --check src/config/env.js && node --check src/config/database.js && node --check src/controllers/auth.controller.js && node --check src/controllers/leave.controller.js && node --check src/controllers/erp.controller.js && node --check src/controllers/task.controller.js && node --check src/controllers/notification.controller.js && node --check src/controllers/admin.controller.js && node --check src/controllers/contact.controller.js && node --check src/routes/leave.routes.js && node --check src/routes/erp.routes.js && node --check src/routes/auth.routes.js && node --check src/services/contactValidation.js && node --check src/routes/contact.routes.js && node --check src/middleware/auth.js && node --check scripts/seedRoles.js && node --check scripts/create-admin.js && node --check scripts/verifyDatabase.js && node --check test/contactValidation.test.js",
     "db:generate": "prisma generate --schema prisma/schema.prisma",
     "db:migrate": "prisma migrate deploy --schema prisma/schema.prisma",
+    "db:seed": "prisma db seed --schema prisma/schema.prisma",
     "seed:roles": "node scripts/seedRoles.js",
     "create:admin": "node scripts/create-admin.js",
+    "configure:admin-login": "node scripts/configure-admin-login.js",
+    "configure:dev-admin": "node scripts/configure-dev-admin.js",
     "db:verify": "node scripts/verifyDatabase.js",
     "test": "node --test"
   },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
   "dependencies": {
+    "@prisma/client": "^6.16.0",
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
+    "exceljs": "^4.4.0",
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "@prisma/client": "^6.16.0"
+    "nodemailer": "^10.6.7",
+    "pdfkit": "^0.21.0"
   },
   "devDependencies": {
-    "prisma": "^6.16.0"
+    "@types/node": "^26.6.12",
+    "prisma": "^6.16.0",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    }
   }
 }

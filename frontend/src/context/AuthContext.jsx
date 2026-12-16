@@ -1,16 +1,59 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { api, setAccessToken, setUnauthorizedHandler } from "../services/api.js";
+import { api, isLocalDemoMode, setAccessToken, setUnauthorizedHandler } from "../services/api.ts";
 
 const AuthContext = createContext(null);
+let sessionRestorePromise = null;
+
+const LOCAL_ROLE_SLUGS = {
+  Administrator: "administrator",
+  Auditor: "auditor",
+  "HR Manager": "hr_manager",
+  "Store Keeper": "store_keeper",
+  "Procurement Officer": "procurement_officer",
+  "Sales Officer": "sales_officer",
+  Employee: "employee"
+};
+
+function normalizeLocalUser(user) {
+  if (!isLocalDemoMode) return user;
+  const [firstName = "", ...lastNameParts] = (user.name || "").trim().split(/\s+/);
+  return {
+    ...user,
+    username: user.email?.split("@")[0] || "",
+    firstName,
+    lastName: lastNameParts.join(" "),
+    status: user.active ? "active" : "inactive",
+    mustChangePassword: false,
+    role: {
+      name: user.role,
+      slug: LOCAL_ROLE_SLUGS[user.role] || ""
+    }
+  };
+}
+
+function restoreSession() {
+  sessionRestorePromise ??= api.post("/auth/refresh")
+    .then(({ data }) => {
+      setAccessToken(data.token);
+      return data.user;
+    })
+    .finally(() => {
+      sessionRestorePromise = null;
+    });
+  return sessionRestorePromise;
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [isInitializing, setIsInitializing] = useState(true);
+  const [sessionError, setSessionError] = useState("");
 
   async function authenticate(endpoint, credentials) {
     const response = await api.post(endpoint, credentials);
     setAccessToken(response.data.token);
-    setUser(response.data.user);
-    return response.data.user;
+    const user = normalizeLocalUser(response.data.user);
+    setUser(user);
+    return user;
   }
 
   async function login(credentials) {
@@ -18,7 +61,8 @@ export function AuthProvider({ children }) {
   }
 
   async function register(credentials) {
-    return authenticate("/auth/register", credentials);
+    const response = await api.post("/auth/register", credentials);
+    return response.data.user;
   }
 
   function clearSession() {
@@ -28,7 +72,28 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     setUnauthorizedHandler(clearSession);
-    return () => setUnauthorizedHandler(() => {});
+    if (isLocalDemoMode) {
+      setIsInitializing(false);
+      return () => setUnauthorizedHandler(() => {});
+    }
+
+    let active = true;
+    restoreSession()
+      .then((restoredUser) => {
+        if (active) setUser(restoredUser);
+      })
+      .catch((error) => {
+        if (active && error.response?.status !== 401) {
+          setSessionError("Your saved session could not be restored. Sign in to continue.");
+        }
+      })
+      .finally(() => {
+        if (active) setIsInitializing(false);
+      });
+    return () => {
+      active = false;
+      setUnauthorizedHandler(() => {});
+    };
   }, []);
 
   async function logout() {
@@ -53,12 +118,14 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(() => ({
     user,
+    isInitializing,
+    sessionError,
     login,
     register,
     logout,
     changePassword,
     refreshProfile
-  }), [user]);
+  }), [user, isInitializing, sessionError]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

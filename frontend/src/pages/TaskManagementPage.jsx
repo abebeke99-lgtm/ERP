@@ -13,7 +13,7 @@ import TaskDetails from "../components/tasks/TaskDetails.jsx";
 import TaskForm from "../components/tasks/TaskForm.jsx";
 import TaskTable from "../components/tasks/TaskTable.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
-import { getApiError } from "../services/api.js";
+import { getApiError } from "../services/api.ts";
 import {
   createTask,
   deleteTask,
@@ -22,7 +22,7 @@ import {
   listTasks,
   updateTask,
   updateTaskStatus
-} from "../services/taskService.js";
+} from "../services/taskService.ts";
 
 const PAGE_SIZE = 10;
 

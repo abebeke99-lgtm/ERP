@@ -5,7 +5,12 @@ const {
   login,
   logout,
   getCurrentUser,
-  changePassword
+  changePassword,
+  forgotPassword,
+  resetPassword,
+  refresh,
+  getNotificationPreferences,
+  updateNotificationPreferences
 } = require("../controllers/auth.controller");
 const { requireAuth } = require("../middleware/auth");
 
@@ -25,10 +30,15 @@ const registrationLimiter = rateLimit({
   message: { error: "Too many registration attempts. Try again later." }
 });
 
+router.post("/forgot-password", registrationLimiter, forgotPassword);
+router.post("/reset-password", registrationLimiter, resetPassword);
+router.post("/refresh", signInLimiter, refresh);
 router.post("/register", registrationLimiter, register);
 router.post("/login", signInLimiter, login);
 router.post("/logout", requireAuth, logout);
 router.get("/me", requireAuth, getCurrentUser);
 router.patch("/password", requireAuth, changePassword);
+router.get("/notification-preferences", requireAuth, getNotificationPreferences);
+router.put("/notification-preferences", requireAuth, updateNotificationPreferences);
 
 module.exports = router;

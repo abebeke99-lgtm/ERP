@@ -85,3 +85,14 @@ test("custom roles get a collision-free workspace menu without administrator pag
   assert.equal(config.pages.some((item) => item.pageType === "taskManagement"), true);
   assert.equal(config.pages.some((item) => item.label === "All Users"), false);
 });
+
+test("HR pending approvals opens the management leave workflow with the pending filter", () => {
+  const page = roleMenus.hr_manager.pages.find((item) => item.label === "Pending Approvals");
+  assert.equal(page.pageType, "leaveManagement");
+  assert.equal(page.leaveAction, "pending");
+});
+
+test("HR leave types uses the dedicated leave-type view", () => {
+  const page = roleMenus.hr_manager.pages.find((item) => item.label === "Leave Types");
+  assert.equal(page.pageType, "leaveTypes");
+});

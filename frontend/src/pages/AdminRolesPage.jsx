@@ -10,8 +10,8 @@ import DataTable from "../components/DataTable.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
 import FeedbackMessage from "../components/FeedbackMessage.jsx";
 import Loader from "../components/Loader.jsx";
-import { getApiError } from "../services/api.js";
-import { createAdminRole, deleteAdminRole, listAdminPermissions, listAdminRoles, updateAdminRole } from "../services/adminService.js";
+import { getApiError } from "../services/api.ts";
+import { createAdminRole, deleteAdminRole, listAdminPermissions, listAdminRoles, updateAdminRole } from "../services/adminService.ts";
 
 function initialValues() {
   return { name: "", slug: "", description: "", permissions: [] };

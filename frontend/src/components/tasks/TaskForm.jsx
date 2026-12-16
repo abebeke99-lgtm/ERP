@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { listTaskAssignees } from "../../services/taskService.js";
-import { getApiError } from "../../services/api.js";
+import { listTaskAssignees } from "../../services/taskService.ts";
+import { getApiError } from "../../services/api.ts";
 import Alert from "../common/Alert.jsx";
 import Icon from "../Icon.jsx";
 

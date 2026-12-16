@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { getErpModuleSlug } from "./erpModule.js";
+
+test("ERP page paths resolve to their specific API modules", () => {
+  const paths = [
+    ["/finance/finance-management/budgets", "budgets"],
+    ["/finance/finance-management/income", "finance"],
+    ["/finance/finance-management/expenses", "expenses"],
+    ["/finance/finance-management/cash-flow", "cashflow"],
+    ["/finance/accounting-management/chart-of-accounts", "accounting"],
+    ["/finance/accounting-management/journal-entries", "journalEntries"],
+    ["/finance/accounting-management/trial-balance", "trialBalance"],
+    ["/finance/accounts-receivable", "receivables"],
+    ["/finance/accounts-payable", "payables"],
+    ["/hr/employee-management/all-employees", "employees"],
+    ["/hr/attendance-management/daily-attendance", "attendance"],
+    ["/hr/payroll-management/my-payslips", "payslips"],
+    ["/store/stock-management/stock-movements", "stockMovements"],
+    ["/store/low-stock-alerts", "stockAlerts"],
+    ["/procurement/supplier-management/all-suppliers", "suppliers"],
+    ["/procurement/purchase-orders/all-purchase-orders", "purchases"],
+    ["/procurement/goods-receiving", "goodsReceiving"],
+    ["/sales/sales-management/quotations", "salesQuotations"],
+    ["/sales/sales-management/invoices", "invoices"],
+    ["/sales/payment-tracking", "payments"],
+    ["/admin/system-settings", "settings"]
+  ];
+
+  for (const [pathname, expectedModule] of paths) {
+    assert.equal(getErpModuleSlug(pathname), expectedModule, pathname);
+  }
+});
+
+test("unmapped pages do not silently select an ERP API", () => {
+  assert.equal(getErpModuleSlug("/admin/unrecognized-page"), null);
+});
+
+test("finance receivable and payable routes do not fall through to accounting", () => {
+  assert.equal(getErpModuleSlug("/finance/accounts-receivable/"), "receivables");
+  assert.equal(getErpModuleSlug("/finance/accounts-payable/"), "payables");
+});
+
+test("module resolution ignores the workspace prefix when classifying auditor pages", () => {
+  assert.equal(getErpModuleSlug("/auditor/sales-review/sales-orders"), "sales");
+  assert.equal(getErpModuleSlug("/auditor/inventory-review/inventory-transactions"), "stockMovements");
+  assert.equal(getErpModuleSlug("/auditor/reports"), "reports");
+});

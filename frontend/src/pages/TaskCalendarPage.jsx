@@ -8,8 +8,8 @@ import Icon from "../components/Icon.jsx";
 import Loader from "../components/Loader.jsx";
 import TaskDetails from "../components/tasks/TaskDetails.jsx";
 import TaskForm from "../components/tasks/TaskForm.jsx";
-import { getApiError } from "../services/api.js";
-import { createTask, listTasks, updateTask } from "../services/taskService.js";
+import { getApiError } from "../services/api.ts";
+import { createTask, listTasks, updateTask } from "../services/taskService.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const weekdayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

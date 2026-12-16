@@ -13,7 +13,7 @@ import TaskForm from "../tasks/TaskForm.jsx";
 import QuickActions from "./QuickActions.jsx";
 import TaskSummaryCharts from "./TaskSummaryCharts.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { getApiError } from "../../services/api.js";
+import { getApiError } from "../../services/api.ts";
 import {
   createTask,
   getTaskActivity,
@@ -23,7 +23,7 @@ import {
   markNotificationRead,
   updateTask,
   updateTaskStatus
-} from "../../services/taskService.js";
+} from "../../services/taskService.ts";
 
 function shortDate(value) {
   if (!value) return "No due date";

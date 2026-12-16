@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Alert from "../components/common/Alert.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
-import { getApiError } from "../services/api.js";
+import { getApiError } from "../services/api.ts";
+import { isValidPassword, PASSWORD_POLICY_MESSAGE } from "../services/passwordPolicy.js";
 
 export default function ChangePasswordPage() {
   const { changePassword } = useAuth();
@@ -16,6 +17,10 @@ export default function ChangePasswordPage() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    if (!isValidPassword(newPassword)) {
+      setError(PASSWORD_POLICY_MESSAGE);
+      return;
+    }
     if (newPassword !== confirmPassword) {
       setError("New passwords do not match.");
       return;
@@ -41,7 +46,7 @@ export default function ChangePasswordPage() {
         <p className="text-sm font-semibold text-brand-700">Smart ERP account security</p>
         <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">Change your password</h1>
         <p className="mt-2 text-sm leading-6 text-slate-600">
-          Set a new password before continuing. Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol.
+          {PASSWORD_POLICY_MESSAGE}
         </p>
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
           <label className="field-label" htmlFor="current-password">
@@ -50,11 +55,11 @@ export default function ChangePasswordPage() {
           </label>
           <label className="field-label" htmlFor="new-password">
             New password
-            <input id="new-password" className="form-input" type="password" autoComplete="new-password" required minLength={12} maxLength={72} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+            <input id="new-password" className="form-input" type="password" autoComplete="new-password" required minLength={6} maxLength={12} onInvalid={(event) => event.currentTarget.setCustomValidity(PASSWORD_POLICY_MESSAGE)} value={newPassword} onChange={(event) => { event.currentTarget.setCustomValidity(""); setNewPassword(event.target.value); }} />
           </label>
           <label className="field-label" htmlFor="confirm-new-password">
             Confirm new password
-            <input id="confirm-new-password" className="form-input" type="password" autoComplete="new-password" required minLength={12} maxLength={72} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+            <input id="confirm-new-password" className="form-input" type="password" autoComplete="new-password" required minLength={6} maxLength={12} onInvalid={(event) => event.currentTarget.setCustomValidity(PASSWORD_POLICY_MESSAGE)} value={confirmPassword} onChange={(event) => { event.currentTarget.setCustomValidity(""); setConfirmPassword(event.target.value); }} />
           </label>
           {error && <Alert variant="error" title="Could not change password">{error}</Alert>}
           <button className="primary-button w-full" type="submit" disabled={submitting}>

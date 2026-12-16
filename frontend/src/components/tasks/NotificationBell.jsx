@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getRoleMenu } from "../../config/menuConfig.js";
-import { getApiError } from "../../services/api.js";
-import { listNotifications, markAllNotificationsRead, markNotificationRead } from "../../services/taskService.js";
+import { getApiError } from "../../services/api.ts";
+import { listNotifications, markAllNotificationsRead, markNotificationRead } from "../../services/taskService.ts";
 import Icon from "../Icon.jsx";
 import NotificationList from "./NotificationList.jsx";
 

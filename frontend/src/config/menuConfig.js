@@ -14,6 +14,7 @@ function page(label, description, options = {}) {
     icon: options.icon || "file",
     pageType: options.pageType || "workspace",
     taskView: options.taskView,
+    leaveAction: options.leaveAction,
     workflow: options.workflow
   };
 }
@@ -119,6 +120,7 @@ export const roleMenus = Object.freeze({
       page("Finance Overview", "Organization-wide finance overview. Finance reporting APIs are not available yet.", { icon: "finance" }),
       page("Accounting Overview", "Organization-wide accounting overview. Accounting reporting APIs are not available yet.", { icon: "accounting" }),
       page("HR Overview", "Organization-wide HR overview. HR reporting APIs are not available yet.", { icon: "hr" }),
+      page("Leave Requests", "Review and manage authorized employee leave requests.", { icon: "attendance", pageType: "leaveManagement" }),
       page("Inventory Overview", "Organization-wide stock overview. Inventory reporting APIs are not available yet.", { icon: "inventory" }),
       page("Procurement Overview", "Organization-wide procurement overview. Procurement reporting APIs are not available yet.", { icon: "procurement" }),
       page("Sales Overview", "Organization-wide sales overview. Sales reporting APIs are not available yet.", { icon: "sales" }),
@@ -148,10 +150,10 @@ export const roleMenus = Object.freeze({
         page("Budget vs Actual", "Compare budget and actuals. The finance-report API is not available yet.")
       ], "finance"),
       group("Accounting Management", [
-        page("Chart of Accounts", "Review the chart of accounts. The account API is not available yet."),
-        page("Journal Entries", "Review journal entries. The journal-entry API is not available yet."),
+        page("Chart of Accounts", "Create, review, and update the chart of accounts."),
+        page("Journal Entries", "Create balanced journal entries and post or void drafts."),
         page("General Ledger", "Review general-ledger postings. The ledger API is not available yet."),
-        page("Trial Balance", "Review trial-balance data. The trial-balance API is not available yet."),
+        page("Trial Balance", "Review balances from posted general-ledger entries."),
         page("Financial Statements", "Review financial statements. The financial-statement API is not available yet.")
       ], "accounting"),
       page("Accounts Receivable", "Review receivables. The receivables API is not available yet.", { icon: "receivable" }),
@@ -233,9 +235,9 @@ export const roleMenus = Object.freeze({
         page("Overtime", "Review overtime. The overtime API is not available yet.")
       ], "attendance"),
       group("Leave Management", [
-        page("Leave Requests", "Review leave requests. The leave API is not available yet."),
-        page("Pending Approvals", "Review pending leave approvals. The approval API is not available yet."),
-        page("Leave Types", "Review leave types. The leave-setup API is not available yet."),
+        page("Leave Requests", "Review and approve employee leave requests.", { pageType: "leaveManagement" }),
+        page("Pending Approvals", "Review and decide pending employee leave requests.", { pageType: "leaveManagement", leaveAction: "pending" }),
+        page("Leave Types", "Review available leave types and annual allowances.", { pageType: "leaveTypes" }),
         page("Leave Balance", "Review leave balances. The leave-balance API is not available yet.")
       ], "leave"),
       group("Payroll Management", [
@@ -366,8 +368,8 @@ export const roleMenus = Object.freeze({
       profile,
       page("My Attendance", "View only the signed-in employee's attendance. The attendance API is not available yet.", { icon: "attendance" }),
       group("Leave Request", [
-        page("New Leave Request", "Submit a leave request. The employee leave API is not available yet."),
-        page("My Leave Requests", "View only the signed-in employee's leave requests. The leave API is not available yet."),
+        page("New Leave Request", "Submit a leave request for your employee profile.", { pageType: "leaveRequests", leaveAction: "create" }),
+        page("My Leave Requests", "View, edit, or cancel your employee leave requests.", { pageType: "leaveRequests", leaveAction: "mine" }),
         page("Leave Balance", "View only the signed-in employee's leave balance. The leave-balance API is not available yet.")
       ], "leave"),
       group("Purchase Request", [

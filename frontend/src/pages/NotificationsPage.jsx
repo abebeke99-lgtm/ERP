@@ -9,8 +9,8 @@ import Pagination from "../components/common/Pagination.jsx";
 import FeedbackMessage from "../components/FeedbackMessage.jsx";
 import Loader from "../components/Loader.jsx";
 import NotificationList from "../components/tasks/NotificationList.jsx";
-import { getApiError } from "../services/api.js";
-import { listNotifications, markAllNotificationsRead, markNotificationRead } from "../services/taskService.js";
+import { getApiError } from "../services/api.ts";
+import { listNotifications, markAllNotificationsRead, markNotificationRead } from "../services/taskService.ts";
 
 export default function NotificationsPage({ page }) {
   const navigate = useNavigate();

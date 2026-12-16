@@ -6,6 +6,8 @@ import Icon from "../components/Icon.jsx";
 import ProfilePage from "./ProfilePage.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
 import PageHeader from "../components/common/PageHeader.jsx";
+import ErpModulePage from "./ErpModulePage.jsx";
+import LeaveRequestsPage from "./LeaveRequestsPage.jsx";
 
 function UnavailableNotice({ title }) {
   return (
@@ -53,6 +55,10 @@ export default function WorkspacePage() {
 
   if (page.pageType === "profile") return <ProfilePage />;
 
+  if (page.pageType === "leaveRequests" || page.pageType === "leaveManagement") {
+    return <LeaveRequestsPage page={page} leaveAction={page.leaveAction || "mine"} />;
+  }
+
   return (
     <div>
       <PageHeader
@@ -66,7 +72,7 @@ export default function WorkspacePage() {
         title={page.label}
       />
       {page.workflow && <WorkflowPreview steps={page.workflow} />}
-      <UnavailableNotice title={page.label} />
+      <ErpModulePage title={page.label} description={page.description} />
     </div>
   );
 }

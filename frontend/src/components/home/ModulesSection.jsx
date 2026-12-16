@@ -18,7 +18,7 @@ export default function ModulesSection() {
             </div>
             <h3 className="mt-4 text-base font-semibold text-slate-900">{module.title}</h3>
             <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">{module.description}</p>
-            <Link aria-label={`Learn more about ${module.title}`} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:text-brand-800" to={`/about#${module.id}`}>
+            <Link aria-label={`Learn more about ${module.title}`} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:text-brand-800" to={`/services#${module.id}`}>
               Learn more <Icon name="arrow" className="h-4 w-4" />
             </Link>
           </article>

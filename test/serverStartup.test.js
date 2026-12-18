@@ -26,9 +26,8 @@ test("server startup leaves an empty user database untouched and prints no demo 
       await new Promise((resolve, reject) => {
         server.close((error) => error ? reject(error) : resolve());
       });
-    } else {
-      db.close();
     }
+    db.close();
     if (previousDatabasePath === undefined) delete process.env.ERP_DB_PATH;
     else process.env.ERP_DB_PATH = previousDatabasePath;
     fs.rmSync(directory, { recursive: true, force: true });

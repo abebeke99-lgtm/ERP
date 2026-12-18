@@ -5,6 +5,20 @@ Smart ERP is organized as two applications:
 - `frontend/`: React, Vite, React Router, and Tailwind CSS.
 - `backend/`: Express API, Prisma ORM, Neon PostgreSQL, JWT authentication, bcrypt password hashing, and RBAC.
 
+The root `npm run dev` command starts the local SQLite demo server on port 3000 and serves the built `frontend/dist` app. It is separate from `backend/`, which runs on port 5000 and reads its PostgreSQL settings from `backend/.env`; the root server does not use `DATABASE_URL` or `JWT_SECRET`.
+
+## Run the local SQLite demo
+
+From the repository root, copy `.env.example` to `.env`, then run:
+
+```powershell
+npm install
+npm run seed
+npm run dev
+```
+
+Sign in with username `admin` (or `admin@smarterp.com`) and password `Admin@123`. The seed command is idempotent and only updates the legacy local demo admin when migrating it to the new email. Set `ERP_ADMIN_SEED_PASSWORD` before seeding to use a different admin password. These demo credentials are for local development only.
+
 The existing React public pages and eight role-specific dashboard routes remain in `frontend/`. The backend exposes authentication, task, notification, administrator, and database health APIs. Domain tables are represented in the Prisma schema; business-module APIs not currently present in this project remain future work.
 
 ## Requirements

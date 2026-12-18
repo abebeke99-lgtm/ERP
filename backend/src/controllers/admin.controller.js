@@ -2,7 +2,7 @@ const { prisma } = require("../config/database");
 const { hashPassword, isValidPassword, PASSWORD_POLICY_MESSAGE } = require("../services/passwordPolicy");
 
 const USER_STATUSES = ["active", "invited", "suspended"];
-const PERMISSION_ACTIONS = ["read", "create", "update", "delete", "approve", "export", "manage"];
+const PERMISSION_ACTIONS = ["read", "create", "update", "delete", "approve", "close", "export", "manage"];
 const RESERVED_ROLE_SLUGS = new Set([
   "admin", "administrator", "finance", "finance_accounting_officer", "auditor",
   "hr", "hr_manager", "store", "store_keeper", "procurement", "procurement_officer",

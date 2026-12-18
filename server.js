@@ -11,7 +11,11 @@ const ERP_DATA = require("./modules.js");
 
 const PORT = Number(process.env.PORT || 3000);
 const DATABASE_PATH = process.env.ERP_DB_PATH || path.join(__dirname, "data", "erp.sqlite");
+const FRONTEND_DIST_PATH = path.join(__dirname, "frontend", "dist");
+const FRONTEND_INDEX_PATH = path.join(FRONTEND_DIST_PATH, "index.html");
+const API_ORIGIN = new URL(process.env.ERP_API_ORIGIN || "http://localhost:5000").origin;
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+const PASSWORD_POLICY_MESSAGE = "Password must be between 6 and 12 characters and must not contain spaces.";
 const allowedStatuses = new Set([
   "Draft",
   "Submitted",
@@ -106,27 +110,13 @@ function verifyPassword(password, storedHash) {
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
 
-function isStrongPassword(password) {
-  return typeof password === "string"
-    && password.length >= 12
-    && /[a-z]/.test(password)
-    && /[A-Z]/.test(password)
-    && /\d/.test(password)
-    && /[^A-Za-z0-9]/.test(password);
+function isValidPassword(password) {
+  return typeof password === "string" && /^[^\s]{6,12}$/.test(password);
 }
 
 function seedUsers() {
-  const existing = db.prepare("SELECT COUNT(*) AS count FROM users").get().count;
-  if (existing > 0) return;
-
-  const seedPassword = process.env.ERP_SEED_PASSWORD || "ChangeMe123!";
-  if (!isStrongPassword(seedPassword)) {
-    throw new Error("ERP_SEED_PASSWORD must be at least 12 characters and include upper/lowercase letters, a number, and a symbol.");
-  }
-
   const accounts = [
     ["ERP Administrator", "admin@smarterp.local", "Administrator"],
-    ["Finance Officer", "finance@smarterp.local", "Finance/Accounting Officer"],
     ["Internal Auditor", "auditor@smarterp.local", "Auditor"],
     ["HR Manager", "hr@smarterp.local", "HR Manager"],
     ["Store Keeper", "store@smarterp.local", "Store Keeper"],
@@ -139,30 +129,52 @@ function seedUsers() {
     VALUES (?, ?, ?, ?, ?, ?)
   `);
   const now = new Date().toISOString();
-  const transaction = db.transaction(() => {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const existing = db.prepare("SELECT COUNT(*) AS count FROM users").get().count;
+    if (existing > 0) {
+      db.exec("COMMIT");
+      return;
+    }
+
+    const seedPassword = process.env.ERP_SEED_PASSWORD || "ChangeMe123!";
+    if (!isValidPassword(seedPassword)) {
+      throw new Error(PASSWORD_POLICY_MESSAGE);
+    }
+
     for (const [name, email, role] of accounts) {
       if (!ERP_DATA[role]) throw new Error(`Unknown seed role: ${role}`);
       insert.run(crypto.randomUUID(), name, email, role, hashPassword(seedPassword), now);
     }
-  });
-  transaction();
-  console.log("Created eight local demo accounts. Set ERP_SEED_PASSWORD before first startup to change their shared password.");
-}
+    db.exec("COMMIT");
+  } catch (error) {
+    try {
+      db.exec("ROLLBACK");
+    } catch (rollbackError) {
+      throw new AggregateError(
+        [error, rollbackError],
+        "User seeding failed and the SQLite transaction could not be rolled back."
+      );
+    }
+    throw error;
+  }
 
-seedUsers();
+  console.log("Created seven local demo accounts. Set ERP_SEED_PASSWORD before first startup to change their shared password.");
+}
 
 const app = express();
 app.disable("x-powered-by");
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
-      "script-src": ["'self'", "https://cdn.tailwindcss.com"],
+      "script-src": ["'self'"],
       "style-src": ["'self'", "'unsafe-inline'"],
       "img-src": ["'self'", "data:"],
-      "connect-src": ["'self'"]
+      "connect-src": ["'self'", API_ORIGIN]
     }
   }
 }));
+app.use(express.urlencoded({ extended: false, limit: "64kb" }));
 app.use(express.json({ limit: "64kb" }));
 
 const loginLimiter = rateLimit({
@@ -274,11 +286,6 @@ function serializeRecord(row) {
     amount: row.amount === null ? null : Number(row.amount)
   };
 }
-
-app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
-app.get("/index.html", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
-app.get("/app.js", (_req, res) => res.sendFile(path.join(__dirname, "app.js")));
-app.get("/modules.js", (_req, res) => res.sendFile(path.join(__dirname, "modules.js")));
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 
@@ -489,8 +496,8 @@ app.post("/api/users", requireAuth, requireAdministrator, requireWritableRole, (
     const password = req.body?.password;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, "Enter a valid email address.");
     if (!ERP_DATA[role]) throw new HttpError(400, "Choose a valid role.");
-    if (!isStrongPassword(password)) {
-      throw new HttpError(400, "Password must be at least 12 characters and include upper/lowercase letters, a number, and a symbol.");
+    if (!isValidPassword(password)) {
+      throw new HttpError(400, PASSWORD_POLICY_MESSAGE);
     }
 
     const id = crypto.randomUUID();
@@ -553,10 +560,33 @@ app.delete("/api/users/:id", requireAuth, requireAdministrator, requireWritableR
 });
 
 app.use("/api", (_req, _res, next) => next(new HttpError(404, "API endpoint not found.")));
-app.use((req, _res, next) => {
-  if (req.method === "GET" && !path.extname(req.path)) {
-    return next(new HttpError(404, "Page not found."));
+app.use(express.static(FRONTEND_DIST_PATH, {
+  index: false,
+  fallthrough: true,
+  setHeaders(res, filePath) {
+    if (path.extname(filePath).toLowerCase() === ".js") {
+      res.type("application/javascript");
+    }
   }
+}));
+app.get(["/", "/index.html"], (_req, res, next) => {
+  res.sendFile(FRONTEND_INDEX_PATH, (error) => {
+    if (error) next(error);
+  });
+});
+app.use((req, res, next) => {
+  if ((req.method === "GET" || req.method === "HEAD")
+    && req.accepts("html")
+    && !path.extname(req.path)) {
+    return res.sendFile(FRONTEND_INDEX_PATH, (error) => {
+      if (error) next(error);
+    });
+  }
+  if ((req.method === "GET" || req.method === "HEAD")
+    && /\.(?:m?js|css)$/i.test(req.path)) {
+    return res.status(404).type("text/plain").send("Static asset not found.");
+  }
+  if (req.method === "GET" && !path.extname(req.path)) return next(new HttpError(404, "Page not found."));
   next(new HttpError(404, "Not found."));
 });
 
@@ -569,21 +599,38 @@ app.use((error, _req, res, _next) => {
 });
 
 if (require.main === module) {
-  const server = app.listen(PORT, () => {
+  async function startServer() {
+    seedUsers();
+    const server = app.listen(PORT);
+    await new Promise((resolve, reject) => {
+      server.once("listening", resolve);
+      server.once("error", reject);
+    });
+
     console.log(`Smart ERP running at http://localhost:${PORT}`);
     if (!process.env.ERP_SEED_PASSWORD) {
       console.log("Local demo login: admin@smarterp.local / ChangeMe123!");
     }
-  });
 
-  for (const signal of ["SIGINT", "SIGTERM"]) {
-    process.on(signal, () => {
-      server.close(() => {
-        db.close();
-        process.exit(0);
+    for (const signal of ["SIGINT", "SIGTERM"]) {
+      process.on(signal, () => {
+        server.close(() => {
+          db.close();
+          process.exit(0);
+        });
       });
-    });
+    }
   }
+
+  startServer().catch((error) => {
+    console.error("Unable to start Smart ERP.", error);
+    try {
+      db.close();
+    } catch (closeError) {
+      console.error("Unable to close the SQLite database after startup failed.", closeError);
+    }
+    process.exitCode = 1;
+  });
 }
 
 module.exports = { app, db };

@@ -36,13 +36,6 @@ export default function Contact() {
 
   return (
     <main id="main-content">
-      <section className="border-b border-slate-200 bg-slate-50 px-4 py-14 text-center sm:px-6 sm:py-18">
-        <div className="mx-auto max-w-3xl">
-          <span className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700">Contact Smart ERP</span>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">Let&apos;s start a conversation.</h1>
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-600">Reach us by phone or email, or send a message using the form below.</p>
-        </div>
-      </section>
       <section className="mx-auto grid max-w-7xl gap-9 px-4 py-12 sm:px-6 md:grid-cols-[0.8fr_1.2fr] md:gap-12 md:py-16 lg:px-8">
         <div>
           <span className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700">Get in touch</span>
@@ -50,8 +43,8 @@ export default function Contact() {
           <p className="mt-3 text-sm leading-6 text-slate-600">Use the contact details below or send a message to the Smart ERP team.</p>
           <div className="mt-7 grid gap-3 sm:grid-cols-2 md:grid-cols-1">
             {contactItems.map((item) => (
-              <a className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-brand-200 hover:shadow-sm" href={item.href} key={item.label} rel={item.href.startsWith("https:") ? "noreferrer" : undefined} target={item.href.startsWith("https:") ? "_blank" : undefined}>
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+              <a className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-card-hover" href={item.href} key={item.label} rel={item.href.startsWith("https:") ? "noreferrer" : undefined} target={item.href.startsWith("https:") ? "_blank" : undefined}>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 transition group-hover:bg-brand-600 group-hover:text-white">
                   <Icon name={item.icon} className="h-5 w-5" />
                 </span>
                 <span className="min-w-0">
@@ -62,7 +55,7 @@ export default function Contact() {
             ))}
           </div>
         </div>
-        <form className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-7" onSubmit={handleSubmit}>
+        <form className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8" onSubmit={handleSubmit}>
           <h2 className="text-xl font-bold tracking-tight text-slate-900">Send a message</h2>
           <p className="mt-2 text-sm text-slate-600">Required fields are marked with an asterisk.</p>
           {notice && (

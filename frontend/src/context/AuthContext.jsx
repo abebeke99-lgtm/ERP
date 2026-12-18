@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { api, isLocalDemoMode, setAccessToken, setUnauthorizedHandler } from "../services/api.ts";
+=======
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { api, isLocalDemoMode, refreshSession, setAccessToken, setUnauthorizedHandler } from "../services/api.ts";
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
 const AuthContext = createContext(null);
 let sessionRestorePromise = null;
@@ -43,6 +48,37 @@ function restoreSession() {
   return sessionRestorePromise;
 }
 
+const LOCAL_ROLE_SLUGS = {
+  Administrator: "administrator",
+  Auditor: "auditor",
+  "HR Manager": "hr_manager",
+  "Store Keeper": "store_keeper",
+  "Procurement Officer": "procurement_officer",
+  "Sales Officer": "sales_officer",
+  Employee: "employee"
+};
+
+function normalizeLocalUser(user) {
+  if (!isLocalDemoMode) return user;
+  const [firstName = "", ...lastNameParts] = (user.name || "").trim().split(/\s+/);
+  return {
+    ...user,
+    username: user.email?.split("@")[0] || "",
+    firstName,
+    lastName: lastNameParts.join(" "),
+    status: user.active ? "active" : "inactive",
+    mustChangePassword: false,
+    role: {
+      name: user.role,
+      slug: LOCAL_ROLE_SLUGS[user.role] || ""
+    }
+  };
+}
+
+function restoreSession() {
+  return refreshSession().then(({ user }) => normalizeLocalUser(user));
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isInitializing, setIsInitializing] = useState(true);
@@ -65,10 +101,10 @@ export function AuthProvider({ children }) {
     return response.data.user;
   }
 
-  function clearSession() {
+  const clearSession = useCallback(() => {
     setAccessToken(null);
     setUser(null);
-  }
+  }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(clearSession);
@@ -94,7 +130,11 @@ export function AuthProvider({ children }) {
       active = false;
       setUnauthorizedHandler(() => {});
     };
+<<<<<<< HEAD
   }, []);
+=======
+  }, [clearSession]);
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
   async function logout() {
     try {

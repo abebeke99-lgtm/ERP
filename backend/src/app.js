@@ -10,7 +10,14 @@ const notificationRoutes = require("./routes/notification.routes");
 const adminRoutes = require("./routes/admin.routes");
 const contactRoutes = require("./routes/contact.routes");
 const erpRoutes = require("./routes/erp.routes");
+<<<<<<< HEAD
 const leaveRoutes = require("./routes/leave.routes");
+=======
+const stockRoutes = require("./routes/stock.routes");
+const leaveRoutes = require("./routes/leave.routes");
+const tradeRoutes = require("./routes/trade.routes");
+const payrollRoutes = require("./routes/payroll.routes");
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -53,7 +60,14 @@ app.use("/api/tasks", taskRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/erp", erpRoutes);
+<<<<<<< HEAD
 app.use("/api/leave-requests", leaveRoutes);
+=======
+app.use("/api/stock", stockRoutes);
+app.use("/api/leave-requests", leaveRoutes);
+app.use("/api/trade", tradeRoutes);
+app.use("/api/payroll-runs", payrollRoutes);
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 app.use(notFound);
 app.use(errorHandler);
 

@@ -3,6 +3,63 @@ const ROUTE_MODULES = new Map([
   ["/finance/accounts-payable", "payables"]
 ]);
 
+<<<<<<< HEAD
+=======
+const PERMISSION_MODULES = Object.freeze({
+  budgets: "budgets",
+  finance: "finance",
+  cashflow: "cashflow",
+  expenses: "expenses",
+  receivables: "receivables",
+  payables: "payables",
+  accounting: "accounting",
+  audit: "audit",
+  employees: "employees",
+  employee_documents: "employeeDocuments",
+  attendance: "attendance",
+  leave_balances: "leaveBalances",
+  salary_structures: "salaryStructures",
+  payroll: "payroll",
+  payslips: "payslips",
+  products: "products",
+  inventory: "inventory",
+  stock: "stock",
+  stock_movements: "stockMovements",
+  stock_adjustments: "stockAdjustments",
+  stock_transfers: "stockTransfers",
+  stock_returns: "stockReturns",
+  stock_valuation: "stockValuation",
+  stock_alerts: "stockAlerts",
+  warehouses: "warehouses",
+  procurement: "procurement",
+  suppliers: "suppliers",
+  purchase_requests: "purchaseRequests",
+  purchases: "purchases",
+  quotations: "quotations",
+  goods_receiving: "goodsReceiving",
+  goods_issues: "goodsIssues",
+  sales: "sales",
+  deliveries: "deliveries",
+  sales_quotations: "salesQuotations",
+  invoices: "invoices",
+  supplier_invoices: "supplierInvoices",
+  payments: "payments",
+  customers: "customers",
+  notifications: "notifications",
+  reports: "reports",
+  settings: "settings",
+  journal_entries: "journalEntries",
+  trial_balance: "trialBalance",
+  general_ledger: "generalLedger",
+  financial_statements: "financialStatements",
+  financial_periods: "financialPeriods"
+});
+
+export function getErpModuleSlugFromPermission(resource) {
+  return Object.hasOwn(PERMISSION_MODULES, resource) ? PERMISSION_MODULES[resource] : null;
+}
+
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 export function getErpModuleSlug(pathname) {
   const normalizedRoute = pathname.toLowerCase().replace(/\/+$/, "");
   const routeModule = ROUTE_MODULES.get(normalizedRoute);

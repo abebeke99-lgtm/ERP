@@ -2,6 +2,10 @@ const { assertDatabaseConfig, config } = require("../src/config/env");
 const { connectDatabase, disconnectDatabase, prisma } = require("../src/config/database");
 const { hashPassword } = require("../src/services/passwordPolicy");
 const { assertDevelopmentSetup, ensureDefaultAdmin } = require("../scripts/adminSeed");
+<<<<<<< HEAD
+=======
+const { seedRoles } = require("../scripts/seedRoles");
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
 async function seed() {
   assertDatabaseConfig();
@@ -11,6 +15,10 @@ async function seed() {
     password: process.env.SMART_ERP_DEV_ADMIN_PASSWORD
   });
   await connectDatabase();
+<<<<<<< HEAD
+=======
+  await seedRoles(prisma);
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
   const result = await ensureDefaultAdmin({
     prisma,

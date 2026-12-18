@@ -13,6 +13,7 @@ const TASK_STATUSES = ["pending", "in_progress", "completed"];
 const TASK_PRIORITIES = ["low", "medium", "high", "urgent"];
 const EDITABLE_FIELDS = ["title", "description", "priority", "category", "startDate", "dueDate", "reminderAt", "assignedTo"];
 const SORT_FIELDS = ["title", "priority", "status", "startDate", "dueDate", "createdAt", "updatedAt"];
+const UPCOMING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const ROLE_PREFIXES = {
   administrator: "admin",
   finance_accounting_officer: "finance",
@@ -178,6 +179,13 @@ function taskViewScope(user, view) {
   };
 }
 
+function upcomingTaskFilter(now) {
+  return {
+    status: { not: "completed" },
+    dueDate: { gt: now, lte: new Date(now.getTime() + UPCOMING_WINDOW_MS) }
+  };
+}
+
 async function findAssignee(user, assignedTo) {
   const requestedId = assignedTo || user.id || user._id;
   if (!validId(requestedId)) throw httpError(400, "Assigned user ID is invalid.");
@@ -223,8 +231,7 @@ function taskQueryFilter(user, query, now = new Date()) {
     clauses.push({ category: query.category.toLowerCase() });
   }
   if (query.due === "upcoming") {
-    const end = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-    clauses.push({ status: { not: "completed" }, dueDate: { gt: now, lte: end } });
+    clauses.push(upcomingTaskFilter(now));
   } else if (query.due === "today") {
     const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
@@ -380,7 +387,6 @@ async function getTaskSummary(req, res, next) {
     const now = new Date();
     const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const tomorrowStart = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
-    const nextWeek = new Date(tomorrowStart.getTime() + 7 * 24 * 60 * 60 * 1000);
     const where = (...filters) => ({ AND: [base, ...filters] });
     const active = { status: { not: "completed" } };
     const [total, pending, inProgress, completed, overdue, dueToday, upcoming, priorityCounts] = await Promise.all([
@@ -390,7 +396,7 @@ async function getTaskSummary(req, res, next) {
       prisma.task.count({ where: where({ status: "completed" }) }),
       prisma.task.count({ where: where(active, { dueDate: { lt: now } }) }),
       prisma.task.count({ where: where(active, { dueDate: { gte: todayStart, lt: tomorrowStart } }) }),
-      prisma.task.count({ where: where(active, { dueDate: { gte: tomorrowStart, lt: nextWeek } }) }),
+      prisma.task.count({ where: where(upcomingTaskFilter(now)) }),
       prisma.task.groupBy({
         by: ["priority"],
         where: where(active),

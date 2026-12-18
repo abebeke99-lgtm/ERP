@@ -86,6 +86,35 @@ test("custom roles get a collision-free workspace menu without administrator pag
   assert.equal(config.pages.some((item) => item.label === "All Users"), false);
 });
 
+<<<<<<< HEAD
+=======
+test("custom role navigation exposes only ERP modules with database read permissions", () => {
+  const customRole = {
+    role: { slug: "operations_team", name: "Operations Team" },
+    permissions: ["inventory:read", "journal_entries:read", "inventory:create"]
+  };
+  const config = getRoleMenu(customRole);
+
+  assert.ok(config.pages.some((item) => item.path === "/operations_team/modules/inventory"));
+  assert.ok(config.pages.some((item) => item.path === "/operations_team/modules/journalEntries"));
+  assert.equal(config.pages.some((item) => item.path.includes("customers")), false);
+  assert.equal(config.pages.some((item) => item.label === "All Users"), false);
+});
+
+test("built-in ERP navigation hides pages removed from the database role permissions", () => {
+  const financeUser = {
+    role: { slug: "finance_accounting_officer" },
+    permissions: ["accounting:read", "journal_entries:read"]
+  };
+  const visiblePages = getRoleMenu(financeUser).pages;
+
+  assert.ok(visiblePages.some((item) => item.label === "Chart of Accounts"));
+  assert.ok(visiblePages.some((item) => item.label === "Journal Entries"));
+  assert.equal(visiblePages.some((item) => item.label === "Budgets"), false);
+  assert.equal(visiblePages.some((item) => item.label === "Income"), false);
+});
+
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 test("HR pending approvals opens the management leave workflow with the pending filter", () => {
   const page = roleMenus.hr_manager.pages.find((item) => item.label === "Pending Approvals");
   assert.equal(page.pageType, "leaveManagement");
@@ -96,3 +125,49 @@ test("HR leave types uses the dedicated leave-type view", () => {
   const page = roleMenus.hr_manager.pages.find((item) => item.label === "Leave Types");
   assert.equal(page.pageType, "leaveTypes");
 });
+<<<<<<< HEAD
+=======
+
+test("inventory workflow navigation requires each endpoint's database read permission", () => {
+  const storeUser = {
+    role: { slug: "store_keeper" },
+    permissions: [
+      "goods_receiving:read",
+      "goods_issues:read",
+      "stock_transfers:read",
+      "stock_adjustments:read",
+      "stock_movements:read",
+      "stock_valuation:read"
+    ]
+  };
+  const pages = getRoleMenu(storeUser).pages;
+  assert.ok(pages.some((item) => item.inventoryWorkflow === "receipts"));
+  assert.ok(pages.some((item) => item.inventoryWorkflow === "transfers"));
+  assert.ok(pages.some((item) => item.inventoryWorkflow === "valuation"));
+
+  const customRole = {
+    role: { slug: "returns_operator", name: "Returns Operator" },
+    permissions: ["stock_returns:read"]
+  };
+  const customPages = getRoleMenu(customRole).pages;
+  assert.ok(customPages.some((item) => item.pageType === "inventoryWorkflows" && item.inventoryWorkflow === "stock_returns"));
+  assert.equal(customPages.some((item) => item.moduleSlug === "stockTransfers"), false);
+});
+
+test("custom roles get dedicated financial report workspaces only for assigned read permissions", () => {
+  const customRole = {
+    role: { slug: "finance_reader", name: "Finance Reader" },
+    permissions: ["general_ledger:read", "financial_statements:read"]
+  };
+  const pages = getRoleMenu(customRole).pages;
+  assert.ok(pages.some((item) => item.pageType === "financialReports" && item.financialReport === "ledger"));
+  assert.ok(pages.some((item) => item.pageType === "financialReports" && item.financialReport === "balance-sheet"));
+  assert.equal(pages.some((item) => item.financialReport === "periods"), false);
+  const periodManagerPages = getRoleMenu({
+    role: { slug: "period_manager", name: "Period Manager" },
+    permissions: ["financial_periods:read"]
+  }).pages;
+  assert.ok(periodManagerPages.some((item) => item.pageType === "financialReports" && item.financialReport === "periods"));
+  assert.equal(pages.some((item) => item.moduleSlug === "trialBalance"), false);
+});
+>>>>>>> a6ea6a1 (Update Smart ERP System)

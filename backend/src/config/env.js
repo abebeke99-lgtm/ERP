@@ -27,7 +27,11 @@ const config = {
 config.clientOrigins = [...new Set([
   config.clientOrigin,
   ...(config.nodeEnv === "development"
+<<<<<<< HEAD
     ? ["http://localhost:3000", "http://127.0.0.1:3000"]
+=======
+    ? ["http://localhost:3000", "http://127.0.0.1:3000", "http://127.0.0.1:5173"]
+>>>>>>> a6ea6a1 (Update Smart ERP System)
     : [])
 ])];
 

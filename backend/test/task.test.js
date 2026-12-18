@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { taskQueryFilter } = require("../src/controllers/task.controller");
-const { disconnectDatabase } = require("../src/config/database");
+const { getTaskSummary, listTasks, taskQueryFilter } = require("../src/controllers/task.controller");
+const { disconnectDatabase, prisma } = require("../src/config/database");
 const {
   canAssignTo,
   canChangeTaskStatus,
@@ -137,6 +137,116 @@ test("task filters validate status, sort-compatible priority and search lengths"
     status: 400,
     message: "Task search text must be at most 100 characters."
   });
+});
+
+test("upcoming task lists include only active tasks due within the next seven days", () => {
+  const employee = user(employeeId, "employee", departmentId);
+  const now = new Date("2026-03-05T12:00:00.000Z");
+  assert.deepEqual(taskQueryFilter(employee, { due: "upcoming" }, now), {
+    AND: [
+      { OR: [{ createdById: employeeId }, { assignedToId: employeeId }] },
+      {
+        status: { not: "completed" },
+        dueDate: {
+          gt: now,
+          lte: new Date("2026-03-12T12:00:00.000Z")
+        }
+      }
+    ]
+  });
+});
+
+test("task list applies the reported limit, due-date filter, and ascending sort", async () => {
+  const employee = user(employeeId, "employee", departmentId);
+  const originalFindMany = prisma.task.findMany;
+  const originalCount = prisma.task.count;
+  let listQuery;
+  prisma.task.findMany = async (query) => {
+    listQuery = query;
+    return [];
+  };
+  prisma.task.count = async () => 0;
+
+  try {
+    const result = await new Promise((resolve, reject) => {
+      listTasks({
+        user: employee,
+        query: { limit: "5", due: "upcoming", sortBy: "dueDate", sortOrder: "asc" }
+      }, { json: resolve }, reject);
+    });
+
+    assert.equal(listQuery.take, 5);
+    assert.equal(listQuery.skip, 0);
+    assert.deepEqual(listQuery.orderBy, [{ dueDate: "asc" }, { id: "asc" }]);
+    assert.equal(listQuery.where.AND[0].OR[0].createdById, employeeId);
+    assert.equal(listQuery.where.AND[1].status.not, "completed");
+    assert.ok(listQuery.where.AND[1].dueDate.gt instanceof Date);
+    assert.ok(listQuery.where.AND[1].dueDate.lte instanceof Date);
+    assert.equal(result.pagination.limit, 5);
+  } finally {
+    prisma.task.findMany = originalFindMany;
+    prisma.task.count = originalCount;
+  }
+});
+
+test("task summary upcoming count uses the same window and visibility scope as upcoming lists", async () => {
+  const employee = user(employeeId, "employee", departmentId);
+  const originalCount = prisma.task.count;
+  const originalGroupBy = prisma.task.groupBy;
+  const countQueries = [];
+  prisma.task.count = async ({ where }) => {
+    countQueries.push(where);
+    return 0;
+  };
+  prisma.task.groupBy = async () => [];
+
+  try {
+    const result = await new Promise((resolve, reject) => {
+      getTaskSummary({ user: employee, query: {} }, {
+        json: resolve
+      }, reject);
+    });
+    const upcomingWhere = countQueries[6];
+    const upcomingStart = upcomingWhere.AND[1].dueDate.gt;
+    assert.deepEqual(
+      upcomingWhere,
+      taskQueryFilter(employee, { due: "upcoming" }, upcomingStart)
+    );
+    assert.equal(result.upcoming, 0);
+  } finally {
+    prisma.task.count = originalCount;
+    prisma.task.groupBy = originalGroupBy;
+  }
+});
+
+test("task summary database failures are forwarded instead of returning empty counts", async () => {
+  const originalCount = prisma.task.count;
+  const databaseError = new Error("database unavailable");
+  prisma.task.count = async () => { throw databaseError; };
+
+  try {
+    const received = await new Promise((resolve) => {
+      getTaskSummary({ user: user(employeeId, "employee", departmentId), query: {} }, {}, resolve);
+    });
+    assert.equal(received, databaseError);
+  } finally {
+    prisma.task.count = originalCount;
+  }
+});
+
+test("task list database failures are forwarded instead of returning empty results", async () => {
+  const originalFindMany = prisma.task.findMany;
+  const databaseError = new Error("database unavailable");
+  prisma.task.findMany = async () => { throw databaseError; };
+
+  try {
+    const received = await new Promise((resolve) => {
+      listTasks({ user: user(employeeId, "employee", departmentId), query: {} }, {}, resolve);
+    });
+    assert.equal(received, databaseError);
+  } finally {
+    prisma.task.findMany = originalFindMany;
+  }
 });
 
 test.after(async () => {

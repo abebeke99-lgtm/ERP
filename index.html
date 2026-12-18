@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f1f5f9">
   <title>Smart ERP System</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     :root {
       box-sizing: border-box;
@@ -35,7 +34,7 @@
       <p class="mb-1 text-sm font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-400">Internship Project</p>
       <h1 class="mb-2 text-2xl font-bold">Smart ERP System</h1>
       <p class="mb-6 text-sm text-slate-500 dark:text-slate-400">Sign in with your assigned account to open your role's workspace.</p>
-      <form id="loginForm" class="space-y-4">
+      <form id="loginForm" class="space-y-4" method="post" action="/api/auth/login">
         <div>
           <label for="loginEmail" class="mb-1 block text-sm font-medium">Email</label>
           <input id="loginEmail" name="email" type="email" autocomplete="username" required class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600">
@@ -174,7 +173,7 @@
     <form id="userForm" class="space-y-4 p-5 sm:p-6">
       <div>
         <h2 id="userDialogTitle" class="text-xl font-bold">Create user account</h2>
-        <p id="userPasswordHelp" class="mt-1 text-sm text-slate-500 dark:text-slate-400">Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol.</p>
+        <p id="userPasswordHelp" class="mt-1 text-sm text-slate-500 dark:text-slate-400">Password must be between 6 and 12 characters and must not contain spaces.</p>
       </div>
       <input id="editUserId" type="hidden">
       <div>
@@ -191,7 +190,7 @@
       </div>
       <div id="newUserPasswordGroup">
         <label for="userPassword" class="mb-1 block text-sm font-medium">Temporary password *</label>
-        <input id="userPassword" type="password" minlength="12" autocomplete="new-password" class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600">
+        <input id="userPassword" type="password" minlength="6" maxlength="12" pattern="[^\s]{6,12}" title="Password must be between 6 and 12 characters and must not contain spaces." autocomplete="new-password" class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600">
       </div>
       <p id="userError" class="hidden text-sm text-red-600" role="alert"></p>
       <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
@@ -201,7 +200,5 @@
     </form>
   </dialog>
 
-  <script src="/modules.js"></script>
-  <script src="/app.js" defer></script>
 </body>
 </html>

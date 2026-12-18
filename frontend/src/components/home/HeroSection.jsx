@@ -1,78 +1,342 @@
-import Button from "../common/Button.jsx";
-import Icon from "../Icon.jsx";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import erpDashboard from "../../../../imge/0_kArOgBl1GKV8gUJW.png";
+import erpSystem from "../../../../imge/erp-system-main.jpg";
+import operationsTeam from "../../../../imge/exec-6b025c8e-8548-49af-af1f-d293a17f026f.png";
+import corporateOffice from "../../../../imge/images (1).jfif";
+import businessTeam from "../../../../imge/images.jfif";
+import corporateUseCase from "../../../../imge/usecase-corporates-v2.png";
+
+const galleryImages = [
+  {
+    src: erpDashboard,
+    alt: "ERP dashboard with finance, customer, supplier, and employee modules",
+    heading: "Manage Your Organization. Simplify Your Work. Achieve More.",
+    description: "A powerful ERP workspace to streamline operations, improve productivity, and support smarter decisions.",
+    imageFit: "object-contain"
+  },
+  {
+    src: erpSystem,
+    alt: "Illustration of connected ERP finance, sales, inventory, operations, and HR modules",
+    heading: "Transform Your Organization",
+    description: "Manage your entire organization with one intelligent ERP platform.",
+    imageFit: "object-contain"
+  },
+  {
+    src: operationsTeam,
+    alt: "Operations team working in a connected warehouse and office",
+    heading: "Connect Teams and Operations",
+    description: "Bring people, inventory, and day-to-day workflows together.",
+    imageFit: "object-cover"
+  },
+  {
+    src: corporateOffice,
+    alt: "Corporate office team collaborating with business technology",
+    heading: "Make Workflows Visible",
+    description: "Give every team a clearer view of work, progress, and priorities.",
+    imageFit: "object-cover"
+  },
+  {
+    src: businessTeam,
+    alt: "Business team using digital tools in a modern workplace",
+    heading: "Turn Insight into Action",
+    description: "",
+    imageFit: "object-contain",
+    hideExploreLink: true
+  },
+  {
+    src: corporateUseCase,
+    alt: "Business team collaborating in a corporate office",
+    heading: "Build a Smarter Business",
+    description: "Support collaboration and growth with one connected platform.",
+    imageFit: "object-contain"
+  }
+];
+
+const loopedSlides = [
+  galleryImages[galleryImages.length - 1],
+  ...galleryImages,
+  galleryImages[0]
+];
+
+const AUTOPLAY_DELAY = 5500;
 
 export default function HeroSection() {
-  const barHeights = ["h-[34%]", "h-[52%]", "h-[43%]", "h-[69%]", "h-[48%]", "h-[77%]", "h-[58%]", "h-[86%]", "h-[65%]", "h-[72%]", "h-[54%]", "h-[91%]"];
+  const [activeIndex, setActiveIndex] = useState(1);
+  const [transitionEnabled, setTransitionEnabled] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  const trackRef = useRef(null);
+  const transitionLockRef = useRef(false);
+  const pointerStartRef = useRef(null);
+  const suppressClickRef = useRef(false);
+  const wheelCooldownRef = useRef(null);
+  const clickResetTimerRef = useRef(null);
+  const resetFrameRef = useRef(null);
+  const restoreFrameRef = useRef(null);
+  const slideCount = galleryImages.length;
+  const activeSlide = (activeIndex - 1 + slideCount) % slideCount;
+
+  const moveBy = useCallback((step) => {
+    if (transitionLockRef.current || !step) return;
+    transitionLockRef.current = true;
+    setTransitionEnabled(true);
+    setActiveIndex((current) => current + step);
+  }, []);
+
+  const moveToSlide = useCallback((slideIndex) => {
+    const currentSlide = (activeIndex - 1 + slideCount) % slideCount;
+    let step = slideIndex - currentSlide;
+    if (step > slideCount / 2) step -= slideCount;
+    if (step < -slideCount / 2) step += slideCount;
+    moveBy(step);
+  }, [activeIndex, moveBy, slideCount]);
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotionPreference = (event) => setPrefersReducedMotion(event.matches);
+    motionPreference.addEventListener("change", updateMotionPreference);
+    return () => motionPreference.removeEventListener("change", updateMotionPreference);
+  }, []);
+
+  useEffect(() => {
+    if (prefersReducedMotion || isHovered || isFocused || isInteracting) return undefined;
+    const timer = window.setTimeout(() => moveBy(1), AUTOPLAY_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [activeIndex, isFocused, isHovered, isInteracting, moveBy, prefersReducedMotion]);
+
+  useEffect(() => () => {
+    if (wheelCooldownRef.current) window.clearTimeout(wheelCooldownRef.current);
+    if (clickResetTimerRef.current) window.clearTimeout(clickResetTimerRef.current);
+    if (resetFrameRef.current) window.cancelAnimationFrame(resetFrameRef.current);
+    if (restoreFrameRef.current) window.cancelAnimationFrame(restoreFrameRef.current);
+  }, []);
+
+  function handleTransitionEnd(event) {
+    if (event.target !== trackRef.current || event.propertyName !== "transform") return;
+
+    if (activeIndex === 0 || activeIndex === slideCount + 1) {
+      setTransitionEnabled(false);
+      setActiveIndex(activeIndex === 0 ? slideCount : 1);
+      resetFrameRef.current = window.requestAnimationFrame(() => {
+        restoreFrameRef.current = window.requestAnimationFrame(() => {
+          setTransitionEnabled(true);
+          transitionLockRef.current = false;
+        });
+      });
+      return;
+    }
+
+    transitionLockRef.current = false;
+  }
+
+  function handlePointerDown(event) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointerStartRef.current = { x: event.clientX, y: event.clientY };
+    setIsInteracting(true);
+  }
+
+  function handlePointerMove(event) {
+    const start = pointerStartRef.current;
+    if (!start) return;
+
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    if (!start.captured && Math.abs(deltaX) > 8 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      start.captured = true;
+      if (event.pointerType !== "touch") {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+      setIsDragging(true);
+    }
+  }
+
+  function handlePointerUp(event) {
+    const start = pointerStartRef.current;
+    pointerStartRef.current = null;
+    setIsInteracting(false);
+    setIsDragging(false);
+    if (!start) return;
+
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY)) return;
+
+    suppressClickRef.current = true;
+    if (clickResetTimerRef.current) window.clearTimeout(clickResetTimerRef.current);
+    clickResetTimerRef.current = window.setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 350);
+    moveBy(deltaX < 0 ? 1 : -1);
+  }
+
+  function handlePointerCancel() {
+    pointerStartRef.current = null;
+    setIsInteracting(false);
+    setIsDragging(false);
+  }
+
+  function handleClickCapture(event) {
+    if (!suppressClickRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClickRef.current = false;
+    if (clickResetTimerRef.current) window.clearTimeout(clickResetTimerRef.current);
+  }
+
+  function handleWheel(event) {
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 8) return;
+    if (wheelCooldownRef.current || transitionLockRef.current) return;
+
+    moveBy(event.deltaX > 0 ? 1 : -1);
+    wheelCooldownRef.current = window.setTimeout(() => {
+      wheelCooldownRef.current = null;
+    }, 650);
+  }
+
+  function handleKeyDown(event) {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      moveBy(1);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      moveBy(-1);
+    }
+  }
+
+  function handleBlur(event) {
+    if (!event.currentTarget.contains(event.relatedTarget)) setIsFocused(false);
+  }
 
   return (
-    <section className="relative isolate overflow-hidden bg-gradient-to-br from-slate-50 via-white to-brand-50 px-4 py-14 sm:px-6 sm:py-20 lg:py-24">
-      <div className="pointer-events-none absolute -right-32 -top-40 -z-10 h-96 w-96 rounded-full bg-brand-100/60 blur-3xl"></div>
-      <div className="pointer-events-none absolute -bottom-48 left-1/3 -z-10 h-96 w-96 rounded-full bg-brand-100/50 blur-3xl"></div>
-      <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
-        <div>
-          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-700">
-            <Icon name="spark" className="h-4 w-4" /> Connected operations
-          </span>
-          <h1 className="mt-5 max-w-2xl text-4xl font-bold leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-            Manage Your Entire Organization with <span className="text-brand-600">Smart ERP</span>
-          </h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-slate-600">
-            Smart ERP brings finance, accounting, human resources, inventory, procurement, sales, and customer management together in one centralized platform.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Button to="/register" withArrow>Get Started</Button>
-            <Button to="/services" variant="secondary">Explore Services</Button>
+    <section className="relative isolate overflow-hidden bg-slate-50 pb-5 pt-0 text-slate-900">
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_80%_-10%,rgba(11,127,199,0.12),transparent),radial-gradient(40rem_28rem_at_0%_100%,rgba(72,180,228,0.1),transparent)]" />
+      <div aria-hidden="true" className="hero-grid-pan absolute inset-0 -z-10 opacity-60 [background-image:linear-gradient(rgba(15,23,42,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,0.06)_1px,transparent_1px)] [background-size:44px_44px]" />
+
+      <div className="relative w-full">
+        <h1 className="sr-only">Manage your organization with Smart ERP</h1>
+        <div
+          className="relative"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+        >
+          <div
+            aria-label="Smart ERP homepage carousel"
+            aria-roledescription="carousel"
+            className={`relative h-[min(72vh,44rem)] min-h-[26rem] select-none overflow-hidden bg-slate-900 shadow-2xl shadow-slate-900/20 touch-pan-y sm:min-h-[32rem] lg:min-h-[34rem] ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
+            onBlur={handleBlur}
+            onFocus={() => setIsFocused(true)}
+            onKeyDown={handleKeyDown}
+            onPointerCancel={handlePointerCancel}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onWheel={handleWheel}
+            role="region"
+            tabIndex={0}
+          >
+            <div
+              aria-live="off"
+              className={`flex h-full w-full ${transitionEnabled ? "transition-transform duration-700 ease-in-out" : ""}`}
+              onTransitionEnd={handleTransitionEnd}
+              ref={trackRef}
+              style={{ transform: `translate3d(-${activeIndex * 100}%, 0, 0)` }}
+            >
+              {loopedSlides.map((slide, index) => {
+                const isActive = index === activeIndex;
+                return (
+                  <article
+                    aria-hidden={!isActive}
+                    aria-label={`${((index - 1 + slideCount) % slideCount) + 1} of ${slideCount}`}
+                    aria-roledescription="slide"
+                    className="group relative h-full w-full flex-none overflow-hidden"
+                    inert={!isActive}
+                    key={`${slide.heading}-${index}`}
+                    role="group"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 scale-110 bg-cover bg-center blur-2xl"
+                      style={{ backgroundImage: `url("${slide.src}")` }}
+                    />
+                    <img
+                      alt={slide.alt}
+                      className={`absolute inset-0 h-full w-full ${slide.imageFit} ${isActive && !prefersReducedMotion ? "carousel-image-reveal" : ""} transition-transform duration-700 group-hover:scale-[1.03]`}
+                      draggable="false"
+                      loading={index < 3 ? "eager" : "lazy"}
+                      src={slide.src}
+                    />
+                    <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/40 to-slate-950/25" />
+                    <div className="absolute inset-0 flex items-center justify-center px-6 py-10 text-center text-white sm:px-14">
+                      <div className="max-w-4xl">
+                        <h2
+                          className={`text-3xl font-extrabold leading-tight tracking-tight drop-shadow sm:text-4xl lg:text-6xl ${isActive && !prefersReducedMotion ? "carousel-text-reveal" : ""}`}
+                          style={{ animationDelay: "80ms" }}
+                        >
+                          {slide.heading}
+                        </h2>
+                        {slide.description && (
+                          <p
+                            className={`mx-auto mt-5 max-w-2xl text-base leading-7 text-white/95 drop-shadow sm:text-lg sm:leading-8 ${isActive && !prefersReducedMotion ? "carousel-text-reveal" : ""}`}
+                            style={{ animationDelay: "180ms" }}
+                          >
+                            {slide.description}
+                          </p>
+                        )}
+                        {!slide.hideExploreLink && (
+                          <Link
+                            className={`mt-7 inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-black/20 transition duration-200 hover:scale-105 hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-700 active:scale-95 ${isActive && !prefersReducedMotion ? "carousel-text-reveal" : ""}`}
+                            onClickCapture={handleClickCapture}
+                            style={{ animationDelay: "280ms" }}
+                            to="/services"
+                          >
+                            Explore Smart ERP
+                            <ChevronRight aria-hidden="true" className="ml-2 h-4 w-4" />
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </div>
-          <div className="mt-6 flex items-center gap-2 text-xs text-slate-500">
-            <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-            One connected workspace for your organization
-          </div>
+
+          <button
+            aria-label="Previous slide"
+            className="absolute left-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/60 bg-white/90 text-slate-800 shadow-lg transition duration-200 hover:scale-110 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 sm:left-5 sm:h-12 sm:w-12"
+            onClick={() => moveBy(-1)}
+            type="button"
+          >
+            <ChevronLeft aria-hidden="true" className="h-6 w-6" />
+          </button>
+          <button
+            aria-label="Next slide"
+            className="absolute right-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/60 bg-white/90 text-slate-800 shadow-lg transition duration-200 hover:scale-110 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 sm:right-5 sm:h-12 sm:w-12"
+            onClick={() => moveBy(1)}
+            type="button"
+          >
+            <ChevronRight aria-hidden="true" className="h-6 w-6" />
+          </button>
         </div>
-        <div aria-label="Illustrative Smart ERP dashboard preview" className="rounded-2xl border border-slate-200 bg-white/90 p-3 shadow-2xl shadow-slate-900/10 sm:p-5" role="img">
-          <div className="flex items-center justify-between border-b border-slate-100 px-1 pb-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-              <span className="h-2.5 w-2.5 rounded-sm bg-brand-600"></span> Smart ERP
-              <span className="ml-1 text-[9px] font-medium tracking-widest text-slate-400">WORKSPACE</span>
-            </div>
-            <div className="grid h-7 w-7 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">S</div>
-          </div>
-          <div className="grid min-h-72 grid-cols-[30px_1fr] overflow-hidden rounded-lg border border-slate-100 bg-slate-50 sm:min-h-80 sm:grid-cols-[42px_1fr]">
-            <div className="flex flex-col items-center gap-3 border-r border-slate-100 bg-white py-4">
-              <span className="h-3 w-3 rounded-sm bg-brand-600"></span><span className="h-3 w-3 rounded-sm bg-slate-200"></span>
-              <span className="h-3 w-3 rounded-sm bg-slate-200"></span><span className="h-3 w-3 rounded-sm bg-slate-200"></span>
-              <span className="h-3 w-3 rounded-sm bg-slate-200"></span>
-            </div>
-            <div className="min-w-0 p-3 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <div><span className="block text-[9px] font-semibold uppercase tracking-widest text-slate-400">Overview</span><strong className="mt-1 block text-xs text-slate-800 sm:text-sm">Operations overview</strong></div>
-                <span className="rounded-md bg-brand-50 px-2 py-1 text-[8px] font-medium text-brand-700 sm:text-[10px]">Illustrative preview</span>
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                {["Finance", "Inventory", "People"].map((label) => (
-                  <div className="rounded-lg border border-slate-100 bg-white p-2.5 sm:p-3" key={label}>
-                    <span className="text-[9px] text-slate-500">{label}</span>
-                    <span className="mt-2 block h-2 w-4/5 rounded bg-slate-200"></span>
-                    <span className="mt-1.5 block h-1.5 w-1/2 rounded bg-slate-100"></span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-3 rounded-lg border border-slate-100 bg-white p-3">
-                <div className="flex items-center justify-between">
-                  <strong className="text-[10px] text-slate-700 sm:text-xs">Activity overview</strong>
-                  <span className="text-[9px] text-slate-400">Operations</span>
-                </div>
-                <div aria-hidden="true" className="mt-3 flex h-24 items-end justify-between gap-1 border-b border-slate-100 bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_22px,#f1f5f9_23px,transparent_24px)] px-1">
-                  {barHeights.map((height, index) => (
-                    <i className={`w-[5.5%] rounded-t-sm ${height} ${index % 3 === 2 ? "bg-brand-200" : "bg-brand-300"}`} key={index}></i>
-                  ))}
-                </div>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[9px] text-slate-500">
-                <span className="flex items-center gap-1.5"><i className="h-1.5 w-1.5 rounded-full bg-emerald-500"></i>Connected modules</span>
-                <span className="flex items-center gap-1.5"><i className="h-1.5 w-1.5 rounded-full bg-brand-500"></i>Access controlled</span>
-              </div>
-            </div>
-          </div>
+
+        <div aria-label="Choose a carousel slide" className="mt-5 flex justify-center gap-2" role="group">
+          {galleryImages.map((slide, index) => (
+            <button
+              aria-current={index === activeSlide ? "true" : undefined}
+              aria-label={`Go to slide ${index + 1}: ${slide.heading}`}
+              className={`h-2.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 ${index === activeSlide ? "w-8 bg-brand-600" : "w-2.5 bg-slate-300 hover:bg-slate-400"}`}
+              key={slide.heading}
+              onClick={() => moveToSlide(index)}
+              type="button"
+            />
+          ))}
         </div>
       </div>
     </section>

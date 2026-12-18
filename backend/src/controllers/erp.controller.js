@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+const crypto = require("node:crypto");
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 const { prisma } = require("../config/database");
 const PDFDocument = require("pdfkit");
 const ExcelJS = require("exceljs");
@@ -10,7 +14,11 @@ const MODULES = {
   expenses: { model: "expense", fields: ["reference", "departmentId", "amount", "currency", "description", "incurredAt"], required: ["amount", "description"], dates: ["incurredAt"], search: ["reference", "description"], includes: { department: true, createdBy: { select: { id: true, username: true, email: true } } }, actorField: "createdById" },
   receivables: { model: "accountReceivable", fields: ["customerId", "invoiceId", "balance", "dueAt", "status"], required: ["customerId", "invoiceId", "balance", "dueAt"], dates: ["dueAt"], search: ["status"], includes: { customer: true, invoice: true }, readOnly: true },
   payables: { model: "accountPayable", fields: ["supplierId", "invoiceId", "balance", "dueAt", "status"], required: ["supplierId", "invoiceId", "balance", "dueAt"], dates: ["dueAt"], search: ["status"], includes: { supplier: true, invoice: true }, readOnly: true },
+<<<<<<< HEAD
   accounting: { model: "account", fields: ["code", "name", "type", "currency", "isActive"], required: ["code", "name", "type"], booleans: ["isActive"], search: ["code", "name", "type"], includes: {} },
+=======
+  accounting: { model: "account", fields: ["code", "name", "type", "currency", "isActive", "isCashAccount", "cashFlowCategory"], required: ["code", "name", "type"], booleans: ["isActive", "isCashAccount"], search: ["code", "name", "type"], includes: {} },
+>>>>>>> a6ea6a1 (Update Smart ERP System)
   audit: { model: "auditLog", fields: [], search: ["action", "resource"], includes: { actor: { select: { id: true, username: true, email: true } } }, readOnly: true, orderBy: { occurredAt: "desc" } },
   employees: { model: "employee", fields: ["employeeNumber", "userId", "departmentId", "branchId", "jobTitle", "hireDate", "employmentStatus", "phone", "address"], required: ["employeeNumber"], dates: ["hireDate"], search: ["employeeNumber", "jobTitle", "phone", "address"], includes: { department: true, branch: true, user: { select: { id: true, username: true, email: true } } } },
   employeeDocuments: { model: "employeeDocument", fields: [], search: ["name", "employee.employeeNumber"], includes: { employee: { select: { id: true, employeeNumber: true, user: { select: { id: true, username: true, email: true } } } } }, readOnly: true },
@@ -100,6 +108,13 @@ function sanitizeBody(body, config, requireFields = false) {
   const unknown = Object.keys(body).find((key) => !config.fields.includes(key));
   if (unknown) throw httpError(400, `Unsupported field: ${unknown}.`);
   const data = decimalFields(body);
+<<<<<<< HEAD
+=======
+  if (config.model === "account" && data.type !== undefined
+    && normalizedAccountType(data.type) === "unclassified") {
+    throw httpError(400, "Account type must be asset, liability, equity, revenue, or expense.");
+  }
+>>>>>>> a6ea6a1 (Update Smart ERP System)
   for (const field of config.required || []) {
     if ((requireFields || data[field] !== undefined) && (data[field] === undefined || data[field] === null
       || (typeof data[field] === "string" && !data[field].trim()))) {
@@ -116,6 +131,17 @@ function sanitizeBody(body, config, requireFields = false) {
     if (data[field] !== undefined && typeof data[field] !== "boolean") {
       throw httpError(400, `${field} must be true or false.`);
     }
+<<<<<<< HEAD
+=======
+    if (data.cashFlowCategory !== undefined && data.cashFlowCategory !== null
+      && !["operating", "investing", "financing"].includes(data.cashFlowCategory)) {
+      throw httpError(400, "cashFlowCategory must be operating, investing, or financing.");
+    }
+    if (config.model === "account" && data.isCashAccount === true
+      && data.type !== undefined && normalizedAccountType(data.type) !== "asset") {
+      throw httpError(400, "Cash accounts must use an asset account type.");
+    }
+>>>>>>> a6ea6a1 (Update Smart ERP System)
   }
   for (const [field, value] of Object.entries(data)) {
     if (value !== null
@@ -188,8 +214,13 @@ async function dashboard(req, res, next) {
     const customerPaymentWhere = {
       status: "completed",
       OR: [
+<<<<<<< HEAD
         { customer: { isNot: null } },
         { invoice: { isNot: null } }
+=======
+        { customerId: { not: null } },
+        { invoice: { is: { customerId: { not: null } } } }
+>>>>>>> a6ea6a1 (Update Smart ERP System)
       ]
     };
     const canViewRevenue = canViewFinance || canViewSales;
@@ -202,7 +233,11 @@ async function dashboard(req, res, next) {
       canViewInventory ? prisma.inventoryItem.count({ where: { isActive: true } }) : null,
       canViewSales ? prisma.salesOrder.count() : null,
       canViewProcurement ? prisma.purchaseOrder.count() : null,
+<<<<<<< HEAD
       prisma.notification.count({ where: { userId: req.user.id, readAt: null } }),
+=======
+      prisma.notification.count({ where: { userId: req.user.id, isRead: false } }),
+>>>>>>> a6ea6a1 (Update Smart ERP System)
       canViewActivity ? prisma.auditLog.count() : null,
       canViewFinance ? prisma.income.aggregate({ _sum: { amount: true } }) : null,
       canViewFinance ? prisma.expense.aggregate({ _sum: { amount: true } }) : null,
@@ -309,6 +344,73 @@ function formatJournalAmount(cents) {
   return `${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
 }
 
+<<<<<<< HEAD
+=======
+function formatSignedJournalAmount(cents) {
+  return cents < 0n ? `-${formatJournalAmount(-cents)}` : formatJournalAmount(cents);
+}
+
+function dateBoundary(value, field, endOfDay = false) {
+  if (value === undefined || value === "") return null;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw httpError(400, `${field} must use YYYY-MM-DD format.`);
+  }
+  const date = new Date(`${value}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw httpError(400, `${field} is not a valid date.`);
+  }
+  return date;
+}
+
+async function assertPeriodOpen(tx, entryDate) {
+  const date = entryDate.toISOString().slice(0, 10);
+  await tx.$queryRaw`SELECT "id" FROM "FinancialPeriod" WHERE "startDate" <= ${date}::date AND "endDate" >= ${date}::date FOR UPDATE`;
+  const closedPeriod = await tx.financialPeriod.findFirst({
+    where: {
+      status: "closed",
+      startDate: { lte: entryDate },
+      endDate: { gte: entryDate }
+    },
+    select: { id: true, name: true }
+  });
+  if (closedPeriod) throw httpError(409, `Financial period "${closedPeriod.name}" is closed.`);
+}
+
+function normalizedAccountType(value) {
+  const type = String(value || "").trim().toLowerCase();
+  if (["asset", "assets", "current_asset", "non_current_asset", "fixed_asset", "cash", "bank", "cash_equivalent"].includes(type)) return "asset";
+  if (["liability", "liabilities", "current_liability", "non_current_liability"].includes(type)) return "liability";
+  if (["equity", "owner_equity", "retained_earnings"].includes(type)) return "equity";
+  if (["income", "revenue", "revenues", "other_income"].includes(type)) return "revenue";
+  if (["expense", "expenses", "cost_of_goods_sold"].includes(type)) return "expense";
+  return "unclassified";
+}
+
+function statementCurrencyTotals() {
+  return new Map();
+}
+
+function currencyTotals(map, currency) {
+  if (!map.has(currency)) {
+    map.set(currency, {
+      currency,
+      assets: 0n,
+      liabilities: 0n,
+      equity: 0n,
+      income: 0n,
+      expenses: 0n,
+      netIncome: 0n,
+      openingCash: 0n,
+      inflows: 0n,
+      outflows: 0n,
+      netChange: 0n,
+      closingCash: 0n
+    });
+  }
+  return map.get(currency);
+}
+
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 async function listJournalEntries(req, res, next) {
   try {
     const page = positiveInteger(req.query.page, 1, Number.MAX_SAFE_INTEGER);
@@ -322,7 +424,11 @@ async function listJournalEntries(req, res, next) {
       ];
     }
     const [items, total] = await Promise.all([
+<<<<<<< HEAD
       prisma.journalEntry.findMany({ where, include: { lines: { include: { account: true } }, createdBy: { select: { id: true, username: true, email: true } } }, skip: (page - 1) * limit, take: limit, orderBy: { entryDate: "desc" } }),
+=======
+      prisma.journalEntry.findMany({ where, include: { lines: { include: { account: true } }, createdBy: { select: { id: true, username: true, email: true } }, reversalOf: { select: { id: true, entryNumber: true } }, reversedBy: { select: { id: true, entryNumber: true } } }, skip: (page - 1) * limit, take: limit, orderBy: { entryDate: "desc" } }),
+>>>>>>> a6ea6a1 (Update Smart ERP System)
       prisma.journalEntry.count({ where })
     ]);
     res.json({ items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
@@ -348,6 +454,10 @@ async function createJournalEntry(req, res, next) {
     });
     if (debit !== credit) throw httpError(400, "Journal entry is unbalanced: total debits must equal total credits.");
     const entry = await prisma.$transaction(async (tx) => {
+<<<<<<< HEAD
+=======
+      await assertPeriodOpen(tx, new Date(body.entryDate));
+>>>>>>> a6ea6a1 (Update Smart ERP System)
       const created = await tx.journalEntry.create({ data: { entryNumber: String(body.entryNumber).slice(0, 40), entryDate: new Date(body.entryDate), memo: String(body.memo).slice(0, 1000), currency: body.currency || "USD", createdById: req.user.id, status: "draft", lines: { create: lines } }, include: { lines: true } });
       await tx.auditLog.create({ data: { actorId: req.user.id, actorRole: req.user.role?.slug, action: "accounting.journal_create", resource: "journal_entry", resourceId: created.id } });
       return created;
@@ -363,6 +473,7 @@ async function postJournalEntry(req, res, next) {
   try {
     if (!validId(req.params.id)) throw httpError(400, "Journal entry ID is invalid.");
     const entry = await prisma.$transaction(async (tx) => {
+<<<<<<< HEAD
       const current = await tx.journalEntry.findUnique({ where: { id: req.params.id }, include: { lines: true } });
       if (!current) throw httpError(404, "Journal entry not found.");
       if (current.status !== "draft") throw httpError(409, "Only draft journal entries can be posted.");
@@ -370,6 +481,23 @@ async function postJournalEntry(req, res, next) {
       const credit = current.lines.reduce((sum, line) => sum + parseJournalAmount(line.credit).cents, 0n);
       if (debit !== credit) throw httpError(400, "Journal entry is unbalanced and cannot be posted.");
       await tx.generalLedger.createMany({ data: current.lines.map((line) => ({ journalEntryId: current.id, journalLineId: line.id, accountId: line.accountId, currency: current.currency, debit: line.debit, credit: line.credit })) });
+=======
+      await tx.$queryRaw`SELECT "id" FROM "JournalEntry" WHERE "id" = ${req.params.id}::uuid FOR UPDATE`;
+      const current = await tx.journalEntry.findUnique({ where: { id: req.params.id }, include: { lines: true } });
+      if (!current) throw httpError(404, "Journal entry not found.");
+      if (current.status !== "draft") throw httpError(409, "Only draft journal entries can be posted.");
+      await assertPeriodOpen(tx, current.entryDate);
+      const debit = current.lines.reduce((sum, line) => sum + parseJournalAmount(line.debit).cents, 0n);
+      const credit = current.lines.reduce((sum, line) => sum + parseJournalAmount(line.credit).cents, 0n);
+      if (debit !== credit) throw httpError(400, "Journal entry is unbalanced and cannot be posted.");
+      const accountIds = [...new Set(current.lines.map((line) => line.accountId))].sort();
+      for (const accountId of accountIds) {
+        await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${accountId}::uuid FOR UPDATE`;
+      }
+      const activeAccounts = await tx.account.count({ where: { id: { in: accountIds }, isActive: true } });
+      if (activeAccounts !== accountIds.length) throw httpError(409, "Journal entries can only post to active accounts.");
+      await tx.generalLedger.createMany({ data: current.lines.map((line) => ({ journalEntryId: current.id, journalLineId: line.id, accountId: line.accountId, currency: current.currency, debit: line.debit, credit: line.credit, postedAt: current.entryDate })) });
+>>>>>>> a6ea6a1 (Update Smart ERP System)
       const posted = await tx.journalEntry.update({ where: { id: current.id }, data: { status: "posted" } });
       await tx.auditLog.create({ data: { actorId: req.user.id, actorRole: req.user.role?.slug, action: "accounting.journal_post", resource: "journal_entry", resourceId: current.id } });
       return posted;
@@ -393,29 +521,563 @@ async function voidJournalEntry(req, res, next) {
   } catch (error) { next(error); }
 }
 
+<<<<<<< HEAD
 async function trialBalance(req, res, next) {
   try {
     const rows = await prisma.generalLedger.groupBy({ by: ["accountId", "currency"], _sum: { debit: true, credit: true } });
+=======
+async function reverseJournalEntry(req, res, next) {
+  try {
+    if (!validId(req.params.id)) throw httpError(400, "Journal entry ID is invalid.");
+    const body = req.body || {};
+    if (!body || typeof body !== "object" || Array.isArray(body)
+      || Object.keys(body).some((field) => !["entryNumber", "entryDate", "memo"].includes(field))) {
+      throw httpError(400, "Only reversal entryNumber, entryDate, and memo are supported.");
+    }
+    if (body.entryNumber !== undefined && typeof body.entryNumber !== "string") {
+      throw httpError(400, "Reversal entry number must be text.");
+    }
+    if (body.entryDate !== undefined && typeof body.entryDate !== "string") {
+      throw httpError(400, "Reversal entryDate must use YYYY-MM-DD format.");
+    }
+    if (body.entryDate === "") throw httpError(400, "Reversal entryDate cannot be empty.");
+    if (body.memo !== undefined && typeof body.memo !== "string") {
+      throw httpError(400, "Reversal memo must be text.");
+    }
+    const entryNumber = body.entryNumber === undefined
+      ? `REV-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`
+      : body.entryNumber.trim();
+    if (!entryNumber || entryNumber.length > 40) throw httpError(400, "Reversal entry number is required and must be at most 40 characters.");
+    const entryDate = body.entryDate === undefined
+      ? new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`)
+      : dateBoundary(body.entryDate, "entryDate");
+    const memo = body.memo === undefined ? "" : body.memo.trim();
+    if (memo.length > 1000) throw httpError(400, "Reversal memo must be at most 1000 characters.");
+
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "JournalEntry" WHERE "id" = ${req.params.id}::uuid FOR UPDATE`;
+      const current = await tx.journalEntry.findUnique({
+        where: { id: req.params.id },
+        include: { lines: true }
+      });
+      if (!current) throw httpError(404, "Journal entry not found.");
+      if (current.status !== "posted") throw httpError(409, "Only posted journal entries can be reversed.");
+      await assertPeriodOpen(tx, entryDate);
+      const existingReversal = await tx.journalEntry.findFirst({
+        where: { reversalOfId: current.id },
+        select: { id: true }
+      });
+      if (existingReversal) throw httpError(409, "This journal entry already has a reversal.");
+
+      const reversal = await tx.journalEntry.create({
+        data: {
+          entryNumber,
+          reversalOfId: current.id,
+          entryDate,
+          memo: memo || `Reversal of ${current.entryNumber}: ${current.memo}`.slice(0, 1000),
+          currency: current.currency,
+          createdById: req.user.id,
+          status: "posted",
+          lines: {
+            create: current.lines.map((line) => ({
+              accountId: line.accountId,
+              debit: line.credit,
+              credit: line.debit,
+              memo: line.memo
+            }))
+          }
+        },
+        include: { lines: true, reversalOf: { select: { id: true, entryNumber: true } } }
+      });
+      await tx.generalLedger.createMany({
+        data: reversal.lines.map((line) => ({
+          journalEntryId: reversal.id,
+          journalLineId: line.id,
+          accountId: line.accountId,
+          currency: reversal.currency,
+          debit: line.debit,
+          credit: line.credit,
+          postedAt: entryDate
+        }))
+      });
+      await tx.journalEntry.update({
+        where: { id: current.id },
+        data: { status: "reversed" }
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: req.user.id,
+          actorRole: req.user.role?.slug,
+          action: "accounting.journal_reverse",
+          resource: "journal_entry",
+          resourceId: current.id
+        }
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: req.user.id,
+          actorRole: req.user.role?.slug,
+          action: "accounting.reversal_create",
+          resource: "journal_entry",
+          resourceId: reversal.id
+        }
+      });
+      return reversal;
+    });
+    return res.status(201).json({ item: result });
+  } catch (error) {
+    if (error.code === "P2002") return next(httpError(409, "This journal entry has already been reversed or the reversal number is already in use."));
+    return next(error);
+  }
+}
+
+async function trialBalance(req, res, next) {
+  try {
+    const asOfDate = dateBoundary(req.query.asOfDate, "asOfDate", true);
+    const rows = await prisma.generalLedger.groupBy({
+      by: ["accountId", "currency"],
+      where: asOfDate ? { journalEntry: { is: { entryDate: { lte: asOfDate } } } } : undefined,
+      _sum: { debit: true, credit: true }
+    });
+>>>>>>> a6ea6a1 (Update Smart ERP System)
     const accountIds = rows.map((row) => row.accountId);
     const accounts = await prisma.account.findMany({ where: { id: { in: accountIds } }, select: { id: true, code: true, name: true, type: true } });
     const accountMap = new Map(accounts.map((account) => [account.id, account]));
     const lines = rows.map((row) => ({ account: accountMap.get(row.accountId) || null, currency: row.currency, debit: row._sum.debit?.toString() || "0", credit: row._sum.credit?.toString() || "0" }));
     const totalDebits = lines.reduce((sum, line) => sum + parseJournalAmount(line.debit).cents, 0n);
     const totalCredits = lines.reduce((sum, line) => sum + parseJournalAmount(line.credit).cents, 0n);
+<<<<<<< HEAD
     res.json({ asOfDate: new Date().toISOString().slice(0, 10), balanced: totalDebits === totalCredits, totalDebits: formatJournalAmount(totalDebits), totalCredits: formatJournalAmount(totalCredits), lines });
   } catch (error) { next(error); }
 }
 
+=======
+    res.json({ asOfDate: asOfDate?.toISOString().slice(0, 10) || new Date().toISOString().slice(0, 10), balanced: totalDebits === totalCredits, totalDebits: formatJournalAmount(totalDebits), totalCredits: formatJournalAmount(totalCredits), lines });
+  } catch (error) { next(error); }
+}
+
+async function generalLedger(req, res, next) {
+  try {
+    const page = positiveInteger(req.query.page, 1, Number.MAX_SAFE_INTEGER);
+    const limit = positiveInteger(req.query.limit, 50, 100);
+    const startDate = dateBoundary(req.query.startDate, "startDate");
+    const endDate = dateBoundary(req.query.endDate, "endDate", true);
+    if (startDate && endDate && startDate > endDate) throw httpError(400, "startDate cannot be after endDate.");
+    const where = {};
+    if (req.query.accountId !== undefined) {
+      if (!validId(req.query.accountId)) throw httpError(400, "accountId must be a valid record ID.");
+      where.accountId = req.query.accountId;
+    }
+    if (req.query.currency !== undefined) {
+      if (typeof req.query.currency !== "string" || !/^[A-Z]{3}$/.test(req.query.currency)) {
+        throw httpError(400, "currency must be a three-letter uppercase code.");
+      }
+      where.currency = req.query.currency;
+    }
+    if (startDate || endDate) {
+      where.journalEntry = { is: { entryDate: { ...(startDate ? { gte: startDate } : {}), ...(endDate ? { lte: endDate } : {}) } } };
+    }
+    if (typeof req.query.search === "string" && req.query.search.trim()) {
+      const search = req.query.search.trim();
+      if (search.length > 100) throw httpError(400, "search must be at most 100 characters.");
+      where.OR = [
+        { journalEntry: { is: { entryNumber: { contains: search, mode: "insensitive" } } } },
+        { journalEntry: { is: { memo: { contains: search, mode: "insensitive" } } } },
+        { account: { is: { code: { contains: search, mode: "insensitive" } } } },
+        { account: { is: { name: { contains: search, mode: "insensitive" } } } }
+      ];
+    }
+    const [items, total] = await Promise.all([
+      prisma.generalLedger.findMany({
+        where,
+        include: {
+          account: { select: { id: true, code: true, name: true, type: true } },
+          journalEntry: { select: { id: true, entryNumber: true, entryDate: true, memo: true, status: true } },
+          journalLine: { select: { memo: true } }
+        },
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: [{ postedAt: "desc" }, { id: "desc" }]
+      }),
+      prisma.generalLedger.count({ where })
+    ]);
+    return res.json({
+      items: items.map((item) => ({
+        ...item,
+        debit: item.debit.toString(),
+        credit: item.credit.toString(),
+        balance: formatSignedJournalAmount(parseJournalAmount(item.debit.toString()).cents - parseJournalAmount(item.credit.toString()).cents)
+      })),
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function financialStatement(req, res, next) {
+  try {
+    const statement = String(req.params.statement || "").toLowerCase();
+    if (!["balance-sheet", "income-statement", "cash-flow"].includes(statement)) {
+      throw httpError(404, "Financial statement not found.");
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const startValue = req.query.startDate || `${today.slice(0, 4)}-01-01`;
+    const endValue = req.query.asOfDate || req.query.endDate || today;
+    const startDate = dateBoundary(String(startValue), "startDate");
+    const endDate = dateBoundary(String(endValue), statement === "balance-sheet" ? "asOfDate" : "endDate", true);
+    if (startDate > endDate) throw httpError(400, "startDate cannot be after the statement end date.");
+    const currency = req.query.currency;
+    if (currency !== undefined && (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency))) {
+      throw httpError(400, "currency must be a three-letter uppercase code.");
+    }
+
+    if (statement === "cash-flow") {
+      const journalWhere = {
+        status: { in: ["posted", "reversed"] },
+        entryDate: { gte: startDate, lte: endDate }
+      };
+      if (currency) journalWhere.currency = currency;
+      const openingWhere = {
+        postedAt: { lt: startDate },
+        account: { is: { isCashAccount: true } },
+        ...(currency ? { currency } : {})
+      };
+      const [entries, openingRows] = await Promise.all([
+        prisma.journalEntry.findMany({
+          where: journalWhere,
+          include: { lines: { include: { account: { select: { id: true, code: true, name: true, isCashAccount: true, cashFlowCategory: true } } } } },
+          orderBy: [{ entryDate: "asc" }, { entryNumber: "asc" }]
+        }),
+        prisma.generalLedger.groupBy({
+          by: ["currency"],
+          where: openingWhere,
+          _sum: { debit: true, credit: true }
+        })
+      ]);
+      const balances = statementCurrencyTotals();
+      for (const row of openingRows) {
+        const totals = currencyTotals(balances, row.currency);
+        totals.openingCash += parseJournalAmount(row._sum.debit?.toString() || "0").cents
+          - parseJournalAmount(row._sum.credit?.toString() || "0").cents;
+      }
+      const categories = new Map();
+      const transactions = [];
+      for (const entry of entries) {
+        const cashLines = entry.lines.filter((line) => line.account.isCashAccount);
+        if (!cashLines.length) continue;
+        const cashDelta = cashLines.reduce((sum, line) =>
+          sum + parseJournalAmount(line.debit.toString()).cents - parseJournalAmount(line.credit.toString()).cents, 0n);
+        if (cashDelta === 0n) continue;
+        const otherLines = entry.lines.filter((line) => !line.account.isCashAccount);
+        const classified = otherLines.map((line) => line.account.cashFlowCategory)
+          .filter((value) => ["operating", "investing", "financing"].includes(value));
+        const missingClassification = otherLines.some((line) =>
+          !["operating", "investing", "financing"].includes(line.account.cashFlowCategory));
+        const distinctCategories = [...new Set(classified)];
+        const category = missingClassification || distinctCategories.length === 0
+          ? "unclassified"
+          : distinctCategories.length === 1 ? distinctCategories[0] : "mixed";
+        const totals = currencyTotals(balances, entry.currency);
+        totals.netChange += cashDelta;
+        if (cashDelta > 0n) totals.inflows += cashDelta;
+        else totals.outflows += -cashDelta;
+        const key = `${entry.currency}:${category}`;
+        if (!categories.has(key)) categories.set(key, { currency: entry.currency, category, inflows: 0n, outflows: 0n, net: 0n });
+        const categoryTotals = categories.get(key);
+        if (cashDelta > 0n) categoryTotals.inflows += cashDelta;
+        else categoryTotals.outflows += -cashDelta;
+        categoryTotals.net += cashDelta;
+        transactions.push({
+          entryNumber: entry.entryNumber,
+          entryDate: entry.entryDate.toISOString().slice(0, 10),
+          memo: entry.memo,
+          currency: entry.currency,
+          category,
+          netCashChange: formatSignedJournalAmount(cashDelta)
+        });
+      }
+      for (const totals of balances.values()) totals.closingCash = totals.openingCash + totals.netChange;
+      return res.json({
+        statement,
+        startDate: startValue,
+        endDate: endValue,
+        totals: [...balances.values()].map((item) => ({
+          currency: item.currency,
+          openingCash: formatSignedJournalAmount(item.openingCash),
+          inflows: formatJournalAmount(item.inflows),
+          outflows: formatJournalAmount(item.outflows),
+          netChange: formatSignedJournalAmount(item.netChange),
+          closingCash: formatSignedJournalAmount(item.closingCash)
+        })),
+        categories: [...categories.values()].map((item) => ({
+          currency: item.currency,
+          category: item.category,
+          inflows: formatJournalAmount(item.inflows),
+          outflows: formatJournalAmount(item.outflows),
+          net: formatSignedJournalAmount(item.net)
+        })),
+        transactions
+      });
+    }
+
+    const entryDateRange = statement === "balance-sheet"
+      ? { lte: endDate }
+      : { gte: startDate, lte: endDate };
+    const where = { journalEntry: { is: { entryDate: entryDateRange } } };
+    if (currency) where.currency = currency;
+    const grouped = await prisma.generalLedger.groupBy({
+      by: ["accountId", "currency"],
+      where,
+      _sum: { debit: true, credit: true }
+    });
+    const accountIds = [...new Set(grouped.map((line) => line.accountId))];
+    const accounts = await prisma.account.findMany({
+      where: { id: { in: accountIds } },
+      select: { id: true, code: true, name: true, type: true }
+    });
+    const accountById = new Map(accounts.map((account) => [account.id, account]));
+    const lines = [];
+    const unclassifiedAccounts = [];
+    const totalsByCurrency = statementCurrencyTotals();
+    for (const row of grouped) {
+      const account = accountById.get(row.accountId);
+      if (!account) continue;
+      const type = normalizedAccountType(account.type);
+      if (type === "unclassified") {
+        unclassifiedAccounts.push({ account, currency: row.currency });
+        continue;
+      }
+      if (statement === "income-statement" && !["revenue", "expense"].includes(type)) continue;
+      const debit = parseJournalAmount(row._sum.debit?.toString() || "0").cents;
+      const credit = parseJournalAmount(row._sum.credit?.toString() || "0").cents;
+      const totals = currencyTotals(totalsByCurrency, row.currency);
+      if (statement === "balance-sheet") {
+        if (type === "asset") {
+          const balance = debit - credit;
+          totals.assets += balance;
+          if (balance !== 0n) lines.push({ account, currency: row.currency, category: "assets", balance: formatSignedJournalAmount(balance) });
+        } else if (type === "liability" || type === "equity") {
+          const balance = credit - debit;
+          if (type === "liability") totals.liabilities += balance;
+          else totals.equity += balance;
+          if (balance !== 0n) lines.push({ account, currency: row.currency, category: type === "liability" ? "liabilities" : "equity", balance: formatSignedJournalAmount(balance) });
+        } else if (type === "revenue") {
+          totals.income += credit - debit;
+        } else if (type === "expense") {
+          totals.expenses += debit - credit;
+        }
+      } else {
+        const balance = type === "revenue" ? credit - debit : debit - credit;
+        if (type === "revenue") totals.income += balance;
+        else totals.expenses += balance;
+        if (balance !== 0n) lines.push({ account, currency: row.currency, category: type === "revenue" ? "income" : "expenses", balance: formatSignedJournalAmount(balance) });
+      }
+    }
+
+    if (statement === "balance-sheet") {
+      for (const totals of totalsByCurrency.values()) {
+        const currentEarnings = totals.income - totals.expenses;
+        totals.equity += currentEarnings;
+        totals.netIncome = currentEarnings;
+        if (currentEarnings !== 0n) {
+          lines.push({
+            account: { code: "CURRENT_EARNINGS", name: "Current earnings", type: "equity" },
+            currency: totals.currency,
+            category: "equity",
+            balance: formatSignedJournalAmount(currentEarnings)
+          });
+        }
+      }
+      return res.json({
+        statement,
+        asOfDate: endValue,
+        lines,
+        unclassifiedAccounts,
+        totals: [...totalsByCurrency.values()].map((item) => ({
+          currency: item.currency,
+          assets: formatSignedJournalAmount(item.assets),
+          liabilities: formatSignedJournalAmount(item.liabilities),
+          equity: formatSignedJournalAmount(item.equity),
+          balanceDifference: formatSignedJournalAmount(item.assets - item.liabilities - item.equity)
+        }))
+      });
+    }
+
+    for (const totals of totalsByCurrency.values()) totals.netIncome = totals.income - totals.expenses;
+    return res.json({
+      statement,
+      startDate: startValue,
+      endDate: endValue,
+      lines,
+      unclassifiedAccounts,
+      totals: [...totalsByCurrency.values()].map((item) => ({
+        currency: item.currency,
+        income: formatSignedJournalAmount(item.income),
+        expenses: formatSignedJournalAmount(item.expenses),
+        netIncome: formatSignedJournalAmount(item.netIncome)
+      }))
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function listFinancialPeriods(req, res, next) {
+  try {
+    const page = positiveInteger(req.query.page, 1, Number.MAX_SAFE_INTEGER);
+    const limit = positiveInteger(req.query.limit, 20, 100);
+    const where = {};
+    if (typeof req.query.status === "string" && req.query.status) {
+      if (!["open", "closed"].includes(req.query.status)) throw httpError(400, "status must be open or closed.");
+      where.status = req.query.status;
+    }
+    if (typeof req.query.search === "string" && req.query.search.trim()) {
+      const search = req.query.search.trim();
+      if (search.length > 80) throw httpError(400, "search must be at most 80 characters.");
+      where.name = { contains: search, mode: "insensitive" };
+    }
+    const [items, total] = await Promise.all([
+      prisma.financialPeriod.findMany({
+        where,
+        include: {
+          createdBy: { select: { id: true, username: true } },
+          closedBy: { select: { id: true, username: true } }
+        },
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { startDate: "desc" }
+      }),
+      prisma.financialPeriod.count({ where })
+    ]);
+    return res.json({ items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function createFinancialPeriod(req, res, next) {
+  try {
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body)
+      || Object.keys(body).some((field) => !["name", "startDate", "endDate"].includes(field))) {
+      throw httpError(400, "Only period name, startDate, and endDate are supported.");
+    }
+    if (typeof body.name !== "string" || !body.name.trim() || body.name.trim().length > 80) {
+      throw httpError(400, "Period name is required and must be at most 80 characters.");
+    }
+    const startDate = dateBoundary(body.startDate, "startDate");
+    const endDate = dateBoundary(body.endDate, "endDate");
+    if (!startDate || !endDate || startDate > endDate) {
+      throw httpError(400, "A valid startDate must be on or before endDate.");
+    }
+    const period = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(784011144)`;
+      const overlapping = await tx.financialPeriod.findFirst({
+        where: {
+          startDate: { lte: endDate },
+          endDate: { gte: startDate }
+        },
+        select: { id: true, name: true }
+      });
+      if (overlapping) throw httpError(409, `The period overlaps existing period "${overlapping.name}".`);
+      const created = await tx.financialPeriod.create({
+        data: { name: body.name.trim(), startDate, endDate, createdById: req.user.id }
+      });
+      await writeAudit(req, "period_create", "financial_period", created.id, tx);
+      return created;
+    });
+    return res.status(201).json({ item: period });
+  } catch (error) {
+    if (error.code === "P2002") return next(httpError(409, "A financial period with this name already exists."));
+    return next(error);
+  }
+}
+
+async function closeFinancialPeriod(req, res, next) {
+  try {
+    if (!validId(req.params.id)) throw httpError(400, "Financial period ID is invalid.");
+    const period = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "FinancialPeriod" WHERE "id" = ${req.params.id}::uuid FOR UPDATE`;
+      const current = await tx.financialPeriod.findUnique({ where: { id: req.params.id } });
+      if (!current) throw httpError(404, "Financial period not found.");
+      if (current.status !== "open") throw httpError(409, "Only open financial periods can be closed.");
+      const pendingEntries = await tx.journalEntry.count({
+        where: {
+          status: "draft",
+          entryDate: { gte: current.startDate, lte: current.endDate }
+        }
+      });
+      if (pendingEntries > 0) throw httpError(409, "Post or void all draft journal entries before closing this period.");
+      const closed = await tx.financialPeriod.update({
+        where: { id: current.id },
+        data: { status: "closed", closedAt: new Date(), closedById: req.user.id }
+      });
+      await writeAudit(req, "period_close", "financial_period", closed.id, tx);
+      return closed;
+    });
+    return res.json({ item: period });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 async function exportReport(req, res, next) {
   try {
     const format = String(req.params.format || "csv").toLowerCase();
     if (!["csv", "xlsx", "pdf"].includes(format)) throw httpError(400, "Report format must be csv, xlsx, or pdf.");
+<<<<<<< HEAD
     const [users, employees, customers, income, expenses, inventory, orders, suppliers] = await Promise.all([
       prisma.user.count(), prisma.employee.count(), prisma.customer.count(), prisma.income.aggregate({ _sum: { amount: true } }), prisma.expense.aggregate({ _sum: { amount: true } }), prisma.inventoryItem.count(), prisma.salesOrder.count(), prisma.supplier.count()
     ]);
     const rows = [
       ["Metric", "Value"], ["Users", users], ["Employees", employees], ["Customers", customers], ["Income", income._sum.amount?.toString() || "0"], ["Expenses", expenses._sum.amount?.toString() || "0"], ["Inventory Items", inventory], ["Sales Orders", orders], ["Suppliers", suppliers]
     ];
+=======
+    const role = req.user.role?.slug;
+    const isAdmin = role === "administrator";
+    const canViewFinance = ["administrator", "finance_accounting_officer", "auditor"].includes(role);
+    const canViewEmployees = ["administrator", "hr_manager"].includes(role);
+    const canViewInventory = ["administrator", "store_keeper", "hr_manager"].includes(role);
+    const canViewProcurement = ["administrator", "procurement_officer", "auditor"].includes(role);
+    const canViewSales = ["administrator", "sales_officer", "auditor"].includes(role);
+    const canViewCustomers = ["administrator", "sales_officer"].includes(role);
+    const canViewSuppliers = ["administrator", "procurement_officer"].includes(role);
+    const canViewRevenue = canViewFinance || role === "sales_officer";
+    const customerPaymentWhere = {
+      status: "completed",
+      OR: [
+        { customerId: { not: null } },
+        { invoice: { is: { customerId: { not: null } } } }
+      ]
+    };
+    const [users, employees, customers, income, expenses, inventory, orders, suppliers, revenue] = await Promise.all([
+      isAdmin ? prisma.user.count() : null,
+      canViewEmployees ? prisma.employee.count() : null,
+      canViewCustomers ? prisma.customer.count() : null,
+      canViewFinance ? prisma.income.aggregate({ _sum: { amount: true } }) : null,
+      canViewFinance ? prisma.expense.aggregate({ _sum: { amount: true } }) : null,
+      canViewInventory ? prisma.inventoryItem.count() : null,
+      canViewSales ? prisma.salesOrder.count() : null,
+      canViewSuppliers ? prisma.supplier.count() : null,
+      canViewRevenue ? prisma.payment.aggregate({
+        where: customerPaymentWhere,
+        _sum: { amount: true }
+      }) : null
+    ]);
+    const rows = [["Metric", "Value"]];
+    if (users !== null) rows.push(["Users", users]);
+    if (employees !== null) rows.push(["Employees", employees]);
+    if (customers !== null) rows.push(["Customers", customers]);
+    if (income) rows.push(["Income", income._sum.amount?.toString() || "0"]);
+    if (expenses) rows.push(["Expenses", expenses._sum.amount?.toString() || "0"]);
+    if (revenue) rows.push(["Revenue", revenue._sum.amount?.toString() || "0"]);
+    if (inventory !== null) rows.push(["Inventory Items", inventory]);
+    if (orders !== null) rows.push(["Sales Orders", orders]);
+    if (canViewProcurement) rows.push(["Purchase Orders", await prisma.purchaseOrder.count()]);
+    if (suppliers !== null) rows.push(["Suppliers", suppliers]);
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
     await prisma.reportRun.create({ data: { reportType: `smart-erp-${format}`, parameters: {}, status: "completed", requestedById: req.user.id } });
 
@@ -523,6 +1185,26 @@ function erpHandler(moduleName, operation) {
         else if (config.actorField) delete data[config.actorField];
         if (Object.keys(data).length === 0) throw httpError(400, "At least one field is required.");
         const item = await prisma.$transaction(async (tx) => {
+<<<<<<< HEAD
+=======
+          if (moduleName === "accounting"
+            && ["type", "isCashAccount", "cashFlowCategory"].some((field) => data[field] !== undefined)) {
+            await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${req.params.id}::uuid FOR UPDATE`;
+            const currentAccount = await tx.account.findUnique({
+              where: { id: req.params.id },
+              select: { type: true, isCashAccount: true }
+            });
+            if (!currentAccount) throw httpError(404, "Record not found.");
+            if ((data.isCashAccount ?? currentAccount.isCashAccount)
+              && normalizedAccountType(data.type || currentAccount.type) !== "asset") {
+              throw httpError(400, "Cash accounts must use an asset account type.");
+            }
+            const postedLines = await tx.generalLedger.count({ where: { accountId: req.params.id } });
+            if (postedLines > 0) {
+              throw httpError(409, "Account type and cash-flow classifications cannot change after ledger entries have been posted.");
+            }
+          }
+>>>>>>> a6ea6a1 (Update Smart ERP System)
           const updated = await tx[config.model].update({ where: { id: req.params.id }, data });
           await writeAudit(req, "update", moduleName, updated.id, tx);
           return updated;
@@ -552,4 +1234,23 @@ function erpHandler(moduleName, operation) {
   };
 }
 
+<<<<<<< HEAD
 module.exports = { erpHandler, MODULES, listJournalEntries, createJournalEntry, postJournalEntry, voidJournalEntry, trialBalance, exportReport };
+=======
+module.exports = {
+  erpHandler,
+  MODULES,
+  listJournalEntries,
+  createJournalEntry,
+  postJournalEntry,
+  voidJournalEntry,
+  reverseJournalEntry,
+  trialBalance,
+  generalLedger,
+  financialStatement,
+  listFinancialPeriods,
+  createFinancialPeriod,
+  closeFinancialPeriod,
+  exportReport
+};
+>>>>>>> a6ea6a1 (Update Smart ERP System)

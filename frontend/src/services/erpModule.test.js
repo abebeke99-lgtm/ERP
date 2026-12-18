@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+<<<<<<< HEAD
 import { getErpModuleSlug } from "./erpModule.js";
+=======
+import { getErpModuleSlug, getErpModuleSlugFromPermission } from "./erpModule.js";
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
 test("ERP page paths resolve to their specific API modules", () => {
   const paths = [
@@ -36,6 +40,19 @@ test("unmapped pages do not silently select an ERP API", () => {
   assert.equal(getErpModuleSlug("/admin/unrecognized-page"), null);
 });
 
+<<<<<<< HEAD
+=======
+test("database permission resources map only to configured ERP modules", () => {
+  assert.equal(getErpModuleSlugFromPermission("journal_entries"), "journalEntries");
+  assert.equal(getErpModuleSlugFromPermission("trial_balance"), "trialBalance");
+  assert.equal(getErpModuleSlugFromPermission("general_ledger"), "generalLedger");
+  assert.equal(getErpModuleSlugFromPermission("financial_statements"), "financialStatements");
+  assert.equal(getErpModuleSlugFromPermission("stock_transfers"), "stockTransfers");
+  assert.equal(getErpModuleSlugFromPermission("leave_requests"), null);
+  assert.equal(getErpModuleSlugFromPermission("toString"), null);
+});
+
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 test("finance receivable and payable routes do not fall through to accounting", () => {
   assert.equal(getErpModuleSlug("/finance/accounts-receivable/"), "receivables");
   assert.equal(getErpModuleSlug("/finance/accounts-payable/"), "payables");

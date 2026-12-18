@@ -44,6 +44,14 @@ export default {
           950: "#0b1826"
         }
       },
+      keyframes: {
+        "fade-up": { "0%": { opacity: "0", transform: "translateY(14px)" }, "100%": { opacity: "1", transform: "none" } },
+        float: { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-8px)" } }
+      },
+      animation: {
+        "fade-up": "fade-up 0.6s ease-out both",
+        float: "float 6s ease-in-out infinite"
+      },
       boxShadow: {
         card: "0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06)",
         "card-hover": "0 12px 32px -16px rgb(15 23 42 / 0.22)",

@@ -32,6 +32,7 @@ const USER_STATUSES = [
 ];
 
 function nameOf(user) {
+  if (!user || typeof user !== "object") return "Unnamed user";
   return [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username || "Unnamed user";
 }
 
@@ -43,6 +44,24 @@ function dateLabel(value) {
 
 function statusTone(status) {
   return status === "active" ? "success" : status === "invited" ? "warning" : "error";
+}
+
+function isAdminUserRecord(user) {
+  return user !== null
+    && typeof user === "object"
+    && !Array.isArray(user)
+    && typeof user.id === "string";
+}
+
+function isPagination(value) {
+  return value !== null
+    && typeof value === "object"
+    && Number.isInteger(value.page)
+    && value.page > 0
+    && Number.isInteger(value.pages)
+    && value.pages >= 0
+    && Number.isInteger(value.total)
+    && value.total >= 0;
 }
 
 function newUserValues(roles) {
@@ -134,6 +153,15 @@ export default function AdminUsersPage({ page }) {
       getAdminUserSummary()
     ]).then(([result, nextSummary]) => {
       if (!active) return;
+      if (!Array.isArray(result?.users)
+        || result.users.some((user) => !isAdminUserRecord(user))
+        || !isPagination(result.pagination)) {
+        setUsers([]);
+        setPagination({ page: currentPage, pages: 0, total: 0 });
+        setSummary(nextSummary);
+        setError("The server returned an invalid user list. Refresh the page and try again.");
+        return;
+      }
       setUsers(result.users);
       setPagination(result.pagination);
       setSummary(nextSummary);
@@ -220,12 +248,16 @@ export default function AdminUsersPage({ page }) {
   }
 
   async function changeStatus() {
-    if (!statusTarget) return;
+    const target = statusTarget;
+    if (!target?.user || typeof target.user.id !== "string") {
+      setError("The selected user is no longer available. Refresh the page and try again.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
-      await updateAdminUser(statusTarget.user.id, { status: statusTarget.status });
-      setNotice(`${nameOf(statusTarget.user)} is now ${statusTarget.status}.`);
+      await updateAdminUser(target.user.id, { status: target.status });
+      setNotice(`${nameOf(target.user)} is now ${target.status}.`);
       setStatusTarget(null);
       setRefreshVersion((version) => version + 1);
     } catch (requestError) {
@@ -388,18 +420,20 @@ export default function AdminUsersPage({ page }) {
         </form>
       </Modal>
 
-      <ConfirmationDialog
-        open={Boolean(statusTarget)}
-        onClose={() => !saving && setStatusTarget(null)}
-        onConfirm={changeStatus}
-        title={statusTarget?.status === "suspended" ? "Suspend this account?" : "Activate this account?"}
-        description={statusTarget?.status === "suspended"
-          ? `${nameOf(statusTarget.user)} will be signed out and will no longer be able to authenticate.`
-          : `${nameOf(statusTarget.user)} will be able to sign in again.`}
-        confirmLabel={statusTarget?.status === "suspended" ? "Suspend account" : "Activate account"}
-        variant={statusTarget?.status === "suspended" ? "danger" : "success"}
-        loading={saving}
-      />
+      {statusTarget?.user && (
+        <ConfirmationDialog
+          open
+          onClose={() => !saving && setStatusTarget(null)}
+          onConfirm={changeStatus}
+          title={statusTarget.status === "suspended" ? "Suspend this account?" : "Activate this account?"}
+          description={statusTarget.status === "suspended"
+            ? `${nameOf(statusTarget.user)} will be signed out and will no longer be able to authenticate.`
+            : `${nameOf(statusTarget.user)} will be able to sign in again.`}
+          confirmLabel={statusTarget.status === "suspended" ? "Suspend account" : "Activate account"}
+          variant={statusTarget.status === "suspended" ? "danger" : "success"}
+          loading={saving}
+        />
+      )}
     </div>
   );
 }

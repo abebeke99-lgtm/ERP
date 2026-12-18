@@ -4,6 +4,7 @@ import RoleProtectedRoute from "./components/RoleProtectedRoute.jsx";
 import AppLayout from "./components/AppLayout.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import ChangePasswordPage from "./pages/ChangePasswordPage.jsx";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
@@ -26,6 +27,14 @@ import Contact from "./pages/public/Contact.jsx";
 import Services from "./pages/public/Services.jsx";
 import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
 import LeaveTypesPage from "./pages/LeaveTypesPage.jsx";
+<<<<<<< HEAD
+=======
+import ErpModulePage from "./pages/ErpModulePage.jsx";
+import InventoryWorkflowsPage from "./pages/InventoryWorkflowsPage.jsx";
+import FinancialReportsPage from "./pages/FinancialReportsPage.jsx";
+import TradeWorkflowsPage from "./pages/TradeWorkflowsPage.jsx";
+import PayrollPage from "./pages/PayrollPage.jsx";
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
 function RoleHomeRedirect() {
   const { user } = useAuth();
@@ -98,6 +107,14 @@ function pageElement(page) {
   if (page.pageType === "adminPermissions") content = <AdminPermissionsPage page={page} />;
   if (page.pageType === "adminDepartments") content = <AdminDepartmentsPage page={page} />;
   if (page.pageType === "leaveTypes") content = <LeaveTypesPage page={page} />;
+<<<<<<< HEAD
+=======
+  if (page.pageType === "erpModule") content = <ErpModulePage title={page.label} description={page.description} moduleSlug={page.moduleSlug} />;
+  if (page.pageType === "inventoryWorkflows") content = <InventoryWorkflowsPage title={page.label} description={page.description} workflow={page.inventoryWorkflow} />;
+  if (page.pageType === "payrollRuns") content = <PayrollPage title={page.label} description={page.description} view={page.payrollView} />;
+  if (page.pageType === "tradeWorkflows") content = <TradeWorkflowsPage title={page.label} description={page.description} workflow={page.tradeWorkflow} />;
+  if (page.pageType === "financialReports") content = <FinancialReportsPage title={page.label} description={page.description} report={page.financialReport} />;
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
   return (
     <RoleProtectedRoute accessKey={page.path}>
@@ -127,6 +144,10 @@ export const router = createBrowserRouter([
     ]
   },
   { path: "/login", element: <AuthPage mode="login" /> },
+<<<<<<< HEAD
+=======
+  { path: "/forgot-password", element: <ForgotPasswordPage /> },
+>>>>>>> a6ea6a1 (Update Smart ERP System)
   { path: "/reset-password", element: <ResetPasswordPage /> },
   { path: "/register", element: <AuthPage mode="register" /> },
   { path: "/change-password", element: <RequireAuth><ChangePasswordPage /></RequireAuth> },
@@ -142,7 +163,8 @@ export const router = createBrowserRouter([
       { path: "tasks-and-to-do/task-calendar", element: <CustomRolePage /> },
       { path: "tasks-and-to-do/upcoming-deadlines", element: <CustomRolePage /> },
       { path: "tasks-and-to-do/completed-tasks", element: <CustomRolePage /> },
-      { path: "tasks-and-to-do/notifications", element: <CustomRolePage /> }
+      { path: "tasks-and-to-do/notifications", element: <CustomRolePage /> },
+      { path: "modules/:moduleSlug", element: <CustomRolePage /> }
     ]
   },
   { path: "/dashboard", element: <RequireAuth><RoleHomeRedirect /></RequireAuth> },

@@ -62,6 +62,7 @@ model CashFlow {
 }
 
 model User {
+<<<<<<< HEAD
   id                     String                 @id @default(uuid()) @db.Uuid
   username               String?                @unique @db.VarChar(32)
   firstName              String                 @default("") @db.VarChar(80)
@@ -109,6 +110,62 @@ model User {
   passwordResetTokens    PasswordResetToken[]
   refreshSessions        RefreshSession[]
   notificationPreference NotificationPreference?
+=======
+  id                      String                  @id @default(uuid()) @db.Uuid
+  username                String?                 @unique @db.VarChar(32)
+  firstName               String                  @default("") @db.VarChar(80)
+  lastName                String                  @default("") @db.VarChar(80)
+  email                   String                  @unique @db.VarChar(254)
+  passwordHash            String                  @db.VarChar(255)
+  status                  String                  @default("active") @db.VarChar(20)
+  mustChangePassword      Boolean                 @default(false)
+  tokenVersion            Int                     @default(0)
+  failedLoginCount        Int                     @default(0)
+  lockedUntil             DateTime?
+  roleId                  String                  @db.Uuid
+  departmentId            String?                 @db.Uuid
+  lastLoginAt             DateTime?
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
+  role                    Role                    @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  department              Department?             @relation("DepartmentMembers", fields: [departmentId], references: [id], onDelete: SetNull)
+  managedDepartments      Department[]            @relation("DepartmentManager")
+  employee                Employee?
+  tasksCreated            Task[]                  @relation("TaskCreator")
+  tasksAssigned           Task[]                  @relation("TaskAssignee")
+  tasksUpdated            Task[]                  @relation("TaskUpdater")
+  taskAssignments         TaskAssignment[]
+  taskAssignmentsCreated  TaskAssignment[]        @relation("TaskAssignor")
+  notifications           Notification[]
+  auditLogs               AuditLog[]
+  activityLogs            ActivityLog[]
+  attendanceRecorded      Attendance[]            @relation("AttendanceRecorder")
+  leaveRequests           LeaveRequest[]          @relation("LeaveRequester")
+  leaveReviews            LeaveRequest[]          @relation("LeaveReviewer")
+  payrollRuns             Payroll[]               @relation("PayrollCreator")
+  journalEntries          JournalEntry[]          @relation("JournalEntryCreator")
+  expenses                Expense[]               @relation("ExpenseCreator")
+  cashFlows               CashFlow[]
+  stockMovementsCreated   StockMovement[]         @relation("StockMovementCreator")
+  stockAdjustmentsCreated StockAdjustment[]       @relation("StockAdjustmentCreator")
+  goodsReceivingsCreated  GoodsReceiving[]        @relation("GoodsReceivingCreator")
+  goodsIssuesCreated      GoodsIssue[]            @relation("GoodsIssueCreator")
+  stockTransfersCreated   StockTransfer[]         @relation("StockTransferCreator")
+  stockReturnsCreated     StockReturn[]           @relation("StockReturnCreator")
+  payments                Payment[]               @relation("PaymentRecorder")
+  paymentsReversed        Payment[]               @relation("PaymentReverser")
+  purchaseRequests        PurchaseRequest[]       @relation("PurchaseRequestCreator")
+  purchaseOrders          PurchaseOrder[]         @relation("PurchaseOrderCreator")
+  salesOrders             SalesOrder[]            @relation("SalesOrderCreator")
+  invoices                Invoice[]               @relation("InvoiceCreator")
+  reportRuns              ReportRun[]
+  trialBalanceSnapshots   TrialBalanceSnapshot[]
+  financialPeriodsCreated FinancialPeriod[]       @relation("FinancialPeriodCreator")
+  financialPeriodsClosed  FinancialPeriod[]       @relation("FinancialPeriodCloser")
+  passwordResetTokens     PasswordResetToken[]
+  refreshSessions         RefreshSession[]
+  notificationPreference  NotificationPreference?
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
   @@index([roleId])
   @@index([departmentId])
@@ -324,6 +381,7 @@ model LeaveType {
 }
 
 model LeaveRequest {
+<<<<<<< HEAD
   id           String    @id @default(uuid()) @db.Uuid
   employeeId   String    @db.Uuid
   leaveTypeId  String    @db.Uuid
@@ -343,6 +401,27 @@ model LeaveRequest {
   leaveType    LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
   requester    User      @relation("LeaveRequester", fields: [requesterId], references: [id], onDelete: Restrict)
   reviewedBy   User?     @relation("LeaveReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+=======
+  id                    String    @id @default(uuid()) @db.Uuid
+  employeeId            String    @db.Uuid
+  leaveTypeId           String    @db.Uuid
+  requesterId           String    @db.Uuid
+  startDate             DateTime  @db.Date
+  endDate               DateTime  @db.Date
+  reason                String    @db.VarChar(1000)
+  status                String    @default("pending") @db.VarChar(20)
+  reviewedById          String?   @db.Uuid
+  reviewedAt            DateTime?
+  reviewRemarks         String?   @db.VarChar(1000)
+  supportingDocumentUrl String?   @db.VarChar(1000)
+  cancelledAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  employee              Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveType             LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  requester             User      @relation("LeaveRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  reviewedBy            User?     @relation("LeaveReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
   @@index([employeeId, status])
   @@index([status, startDate])
@@ -407,6 +486,8 @@ model Account {
   type              String             @db.VarChar(30)
   currency          String             @default("USD") @db.VarChar(3)
   isActive          Boolean            @default(true)
+  isCashAccount     Boolean            @default(false)
+  cashFlowCategory  String?            @db.VarChar(20)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   lines             JournalEntryLine[]
@@ -414,18 +495,37 @@ model Account {
   trialBalanceLines TrialBalanceLine[]
 }
 
+model FinancialPeriod {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String    @unique @db.VarChar(80)
+  startDate   DateTime  @db.Date
+  endDate     DateTime  @db.Date
+  status      String    @default("open") @db.VarChar(20)
+  createdById String    @db.Uuid
+  closedById  String?   @db.Uuid
+  closedAt    DateTime?
+  createdAt   DateTime  @default(now())
+  createdBy   User      @relation("FinancialPeriodCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  closedBy    User?     @relation("FinancialPeriodCloser", fields: [closedById], references: [id], onDelete: SetNull)
+
+  @@index([status, startDate, endDate])
+}
+
 model JournalEntry {
-  id          String             @id @default(uuid()) @db.Uuid
-  entryNumber String             @unique @db.VarChar(40)
-  entryDate   DateTime           @db.Date
-  memo        String             @db.VarChar(1000)
-  currency    String             @default("USD") @db.VarChar(3)
-  status      String             @default("draft") @db.VarChar(20)
-  createdById String             @db.Uuid
-  createdAt   DateTime           @default(now())
-  lines       JournalEntryLine[]
-  createdBy   User               @relation("JournalEntryCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  ledger      GeneralLedger[]
+  id           String             @id @default(uuid()) @db.Uuid
+  entryNumber  String             @unique @db.VarChar(40)
+  reversalOfId String?            @unique @db.Uuid
+  entryDate    DateTime           @db.Date
+  memo         String             @db.VarChar(1000)
+  currency     String             @default("USD") @db.VarChar(3)
+  status       String             @default("draft") @db.VarChar(20)
+  createdById  String             @db.Uuid
+  createdAt    DateTime           @default(now())
+  lines        JournalEntryLine[]
+  createdBy    User               @relation("JournalEntryCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  ledger       GeneralLedger[]
+  reversalOf   JournalEntry?      @relation("JournalEntryReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversedBy   JournalEntry?      @relation("JournalEntryReversal")
 
   @@index([entryDate, status])
 }
@@ -588,6 +688,7 @@ model InventoryItem {
   adjustments   StockAdjustment[]
   receiptItems  GoodsReceivingItem[]
   issueItems    GoodsIssueItem[]
+  returnItems   StockReturnItem[]
   requestItems  PurchaseRequestItem[]
   orderItems    PurchaseOrderItem[]
   salesItems    SalesOrderItem[]
@@ -596,15 +697,20 @@ model InventoryItem {
 }
 
 model Warehouse {
-  id            String          @id @default(uuid()) @db.Uuid
-  name          String          @db.VarChar(120)
-  code          String          @unique @db.VarChar(30)
-  branchId      String?         @db.Uuid
-  branch        Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  stocks        Stock[]
-  transfersFrom StockTransfer[] @relation("TransferFrom")
-  transfersTo   StockTransfer[] @relation("TransferTo")
-  createdAt     DateTime        @default(now())
+  id              String            @id @default(uuid()) @db.Uuid
+  name            String            @db.VarChar(120)
+  code            String            @unique @db.VarChar(30)
+  branchId        String?           @db.Uuid
+  branch          Branch?           @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  stocks          Stock[]
+  movements       StockMovement[]
+  adjustments     StockAdjustment[]
+  goodsReceivings GoodsReceiving[]
+  goodsIssues     GoodsIssue[]
+  transfersFrom   StockTransfer[]   @relation("TransferFrom")
+  transfersTo     StockTransfer[]   @relation("TransferTo")
+  returns         StockReturn[]
+  createdAt       DateTime          @default(now())
 }
 
 model Stock {
@@ -620,26 +726,36 @@ model Stock {
 }
 
 model StockMovement {
-  id            String        @id @default(uuid()) @db.Uuid
-  itemId        String        @db.Uuid
-  occurredAt    DateTime      @default(now())
-  quantityDelta Decimal       @db.Decimal(19, 6)
-  sourceType    String        @db.VarChar(40)
-  sourceId      String        @db.Uuid
-  createdById   String        @db.Uuid
-  item          InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
-  createdBy     User          @relation("StockMovementCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  id             String        @id @default(uuid()) @db.Uuid
+  itemId         String        @db.Uuid
+  warehouseId    String?       @db.Uuid
+  idempotencyKey String?       @unique @db.VarChar(120)
+  occurredAt     DateTime      @default(now())
+  quantityDelta  Decimal       @db.Decimal(19, 6)
+  sourceType     String        @db.VarChar(40)
+  sourceId       String        @db.Uuid
+  createdById    String        @db.Uuid
+  item           InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  warehouse      Warehouse?    @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  createdBy      User          @relation("StockMovementCreator", fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([itemId, occurredAt])
+  @@index([warehouseId, itemId, occurredAt])
 }
 
 model StockAdjustment {
-  id        String        @id @default(uuid()) @db.Uuid
-  itemId    String        @db.Uuid
-  quantity  Decimal       @db.Decimal(19, 6)
-  reason    String        @db.VarChar(500)
-  createdAt DateTime      @default(now())
-  item      InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  id          String        @id @default(uuid()) @db.Uuid
+  itemId      String        @db.Uuid
+  warehouseId String?       @db.Uuid
+  createdById String?       @db.Uuid
+  quantity    Decimal       @db.Decimal(19, 6)
+  reason      String        @db.VarChar(500)
+  createdAt   DateTime      @default(now())
+  item        InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  warehouse   Warehouse?    @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  createdBy   User?         @relation("StockAdjustmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([warehouseId, createdAt])
 }
 
 model StockTransfer {
@@ -647,11 +763,16 @@ model StockTransfer {
   reference       String              @unique @db.VarChar(40)
   fromWarehouseId String              @db.Uuid
   toWarehouseId   String              @db.Uuid
+  createdById     String?             @db.Uuid
   status          String              @default("draft") @db.VarChar(20)
   createdAt       DateTime            @default(now())
+  processedAt     DateTime?
   fromWarehouse   Warehouse           @relation("TransferFrom", fields: [fromWarehouseId], references: [id], onDelete: Restrict)
   toWarehouse     Warehouse           @relation("TransferTo", fields: [toWarehouseId], references: [id], onDelete: Restrict)
+  createdBy       User?               @relation("StockTransferCreator", fields: [createdById], references: [id], onDelete: SetNull)
   items           StockTransferItem[]
+
+  @@index([status, createdAt])
 }
 
 model StockTransferItem {
@@ -674,6 +795,32 @@ model StockAlert {
   item         InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   @@index([status, createdAt])
+}
+
+model StockReturn {
+  id           String            @id @default(uuid()) @db.Uuid
+  returnNumber String            @unique @db.VarChar(40)
+  returnType   String            @db.VarChar(20)
+  warehouseId  String            @db.Uuid
+  createdById  String            @db.Uuid
+  status       String            @default("draft") @db.VarChar(20)
+  reason       String            @db.VarChar(500)
+  createdAt    DateTime          @default(now())
+  processedAt  DateTime?
+  warehouse    Warehouse         @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  createdBy    User              @relation("StockReturnCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  items        StockReturnItem[]
+
+  @@index([status, createdAt])
+}
+
+model StockReturnItem {
+  id            String        @id @default(uuid()) @db.Uuid
+  stockReturnId String        @db.Uuid
+  itemId        String        @db.Uuid
+  quantity      Decimal       @db.Decimal(19, 6)
+  stockReturn   StockReturn   @relation(fields: [stockReturnId], references: [id], onDelete: Cascade)
+  item          InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
 }
 
 model Supplier {
@@ -767,11 +914,17 @@ model GoodsReceiving {
   receiptNumber   String               @unique @db.VarChar(40)
   supplierId      String               @db.Uuid
   purchaseOrderId String?              @db.Uuid
+  warehouseId     String?              @db.Uuid
+  createdById     String?              @db.Uuid
   receivedAt      DateTime             @default(now())
   status          String               @default("received") @db.VarChar(20)
   supplier        Supplier             @relation(fields: [supplierId], references: [id], onDelete: Restrict)
   purchaseOrder   PurchaseOrder?       @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  warehouse       Warehouse?           @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  createdBy       User?                @relation("GoodsReceivingCreator", fields: [createdById], references: [id], onDelete: SetNull)
   items           GoodsReceivingItem[]
+
+  @@index([status, receivedAt])
 }
 
 model GoodsReceivingItem {
@@ -786,9 +939,15 @@ model GoodsReceivingItem {
 model GoodsIssue {
   id          String           @id @default(uuid()) @db.Uuid
   issueNumber String           @unique @db.VarChar(40)
+  warehouseId String?          @db.Uuid
+  createdById String?          @db.Uuid
   issuedAt    DateTime         @default(now())
   status      String           @default("issued") @db.VarChar(20)
+  warehouse   Warehouse?       @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  createdBy   User?            @relation("GoodsIssueCreator", fields: [createdById], references: [id], onDelete: SetNull)
   items       GoodsIssueItem[]
+
+  @@index([status, issuedAt])
 }
 
 model GoodsIssueItem {
@@ -949,6 +1108,7 @@ model AuditLog {
 }
 
 model PasswordResetToken {
+<<<<<<< HEAD
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @db.Uuid
   tokenHash String   @unique @db.VarChar(64)
@@ -956,11 +1116,21 @@ model PasswordResetToken {
   usedAt    DateTime?
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+=======
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
   @@index([userId, expiresAt])
 }
 
 model RefreshSession {
+<<<<<<< HEAD
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @db.Uuid
   tokenHash String   @unique @db.VarChar(64)
@@ -968,15 +1138,31 @@ model RefreshSession {
   revokedAt DateTime?
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+=======
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
   @@index([userId, expiresAt])
 }
 
 model LoginAttempt {
+<<<<<<< HEAD
   id        String   @id @default(uuid()) @db.Uuid
   identifier String  @db.VarChar(254)
   ipAddress String?  @db.VarChar(45)
   succeeded Boolean  @default(false)
+=======
+  id          String   @id @default(uuid()) @db.Uuid
+  identifier  String   @db.VarChar(254)
+  ipAddress   String?  @db.VarChar(45)
+  succeeded   Boolean  @default(false)
+>>>>>>> a6ea6a1 (Update Smart ERP System)
   attemptedAt DateTime @default(now())
 
   @@index([identifier, attemptedAt])
@@ -984,6 +1170,7 @@ model LoginAttempt {
 }
 
 model SystemSetting {
+<<<<<<< HEAD
   id        String   @id @default(uuid()) @db.Uuid
   key       String   @unique @db.VarChar(120)
   value     Json
@@ -992,6 +1179,16 @@ model SystemSetting {
   updatedById String? @db.Uuid
   updatedAt DateTime @updatedAt
   createdAt DateTime @default(now())
+=======
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique @db.VarChar(120)
+  value       Json
+  category    String   @default("general") @db.VarChar(80)
+  isPublic    Boolean  @default(false)
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+>>>>>>> a6ea6a1 (Update Smart ERP System)
 
   @@index([category])
 }

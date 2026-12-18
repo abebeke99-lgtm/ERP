@@ -13,8 +13,12 @@
     "db:migrate": "prisma migrate deploy --schema prisma/schema.prisma",
     "db:seed": "prisma db seed --schema prisma/schema.prisma",
     "seed:roles": "node scripts/seedRoles.js",
+    "seed:demo": "node scripts/seed-demo-users.js",
     "create:admin": "node scripts/create-admin.js",
+<<<<<<< HEAD
     "configure:admin-login": "node scripts/configure-admin-login.js",
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
     "configure:dev-admin": "node scripts/configure-dev-admin.js",
     "db:verify": "node scripts/verifyDatabase.js",
     "test": "node --test"

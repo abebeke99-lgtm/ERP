@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f1f5f9">
+  <title>Smart ERP System</title>
+  <style>
+    :root {
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: inherit;
+    }
+
+    html, body {
+      min-height: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    button, select, input, textarea {
+      font: inherit;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 dark:bg-slate-900 dark:text-slate-100">
+  <!-- Sign-in -->
+  <main id="authScreen" class="flex min-h-screen items-center justify-center p-4">
+    <section class="w-full max-w-md rounded-xl bg-white p-6 shadow-lg dark:bg-slate-800 sm:p-8">
+      <p class="mb-1 text-sm font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-400">Internship Project</p>
+      <h1 class="mb-2 text-2xl font-bold">Smart ERP System</h1>
+      <p class="mb-6 text-sm text-slate-500 dark:text-slate-400">Sign in with your assigned account to open your role's workspace.</p>
+      <form id="loginForm" class="space-y-4" method="post" action="/api/auth/login">
+        <div>
+          <label for="loginIdentifier" class="mb-1 block text-sm font-medium">Email or username</label>
+          <input id="loginIdentifier" name="identifier" type="text" autocomplete="username" required class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600">
+        </div>
+        <div>
+          <label for="loginPassword" class="mb-1 block text-sm font-medium">Password</label>
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600">
+        </div>
+        <p id="loginError" class="hidden text-sm text-red-600" role="alert"></p>
+        <button type="submit" class="w-full rounded bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">Sign in</button>
+      </form>
+      <details class="mt-5 text-xs text-slate-500 dark:text-slate-400">
+        <summary class="cursor-pointer font-medium">Local demo accounts</summary>
+        <p class="mt-2">Demo admin password: <code>Admin@123</code>. Other seeded accounts use <code>ChangeMe123!</code>. Set <code>ERP_ADMIN_SEED_PASSWORD</code> or <code>ERP_SEED_PASSWORD</code> before seeding to change these defaults.</p>
+        <p class="mt-2 break-all">admin · admin@smarterp.com · auditor@smarterp.local · hr@smarterp.local · store@smarterp.local · procurement@smarterp.local · sales@smarterp.local · employee@smarterp.local</p>
+      </details>
+    </section>
+  </main>
+
+  <!-- Authenticated ERP workspace -->
+  <div id="appShell" class="hidden min-h-screen flex-col">
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-3 sm:gap-4 sm:px-4 dark:border-slate-700 dark:bg-slate-800">
+      <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+        <button
+          id="menuBtn"
+          class="rounded p-2 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:hover:bg-slate-700 md:hidden"
+          type="button"
+          aria-label="Open navigation menu"
+          aria-controls="sidebar"
+          aria-expanded="false"
+        >☰</button>
+        <span class="whitespace-nowrap text-base font-bold text-blue-700 sm:text-lg dark:text-blue-400">Smart ERP</span>
+      </div>
+
+      <div class="min-w-0 flex-1 sm:flex sm:justify-center">
+        <label class="sr-only" for="search">Search modules</label>
+        <input id="search" type="search" placeholder="Search modules..." class="w-full min-w-0 rounded border border-slate-300 bg-transparent px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 sm:max-w-xs sm:px-3 dark:border-slate-600">
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2 text-sm">
+        <label for="role" class="hidden sm:inline">Role:</label>
+        <select id="role" aria-label="Signed-in role" disabled class="max-w-[112px] rounded border border-slate-300 bg-slate-100 px-1.5 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-700 sm:max-w-none sm:px-2 sm:text-sm"></select>
+        <span id="avatar" class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white" aria-label="Current user">BA</span>
+        <button id="logoutBtn" type="button" class="rounded px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-slate-300 dark:hover:bg-slate-700 sm:text-sm">Sign out</button>
+      </div>
+    </header>
+
+    <div class="relative flex flex-1">
+      <!-- Role-based sidebar -->
+      <aside id="sidebar" class="absolute inset-y-0 left-0 z-20 hidden w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-800 md:static md:block md:shadow-none" aria-label="Main navigation">
+        <p id="roleTitle" class="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-slate-500"></p>
+        <nav id="menu" class="space-y-1" aria-label="Role modules"></nav>
+        <p id="emptyMenu" class="hidden px-3 py-2 text-sm text-slate-500 dark:text-slate-400" role="status">No results.</p>
+      </aside>
+
+      <!-- Dashboard and module content -->
+      <main class="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-6">
+        <div id="notice" class="mb-4 hidden rounded border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100" role="status"></div>
+        <h1 id="pageTitle" class="mb-1 text-2xl font-bold"></h1>
+        <p id="pageDesc" class="mb-5 text-sm text-slate-500 dark:text-slate-400"></p>
+        <section id="cards" class="mb-6 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Summary metrics"></section>
+        <section class="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-3">
+          <div class="min-w-0 rounded-lg bg-white p-4 shadow-sm dark:bg-slate-800 xl:col-span-2">
+            <h2 class="mb-3 font-semibold">To-Do Work (Steps)</h2>
+            <ol id="steps" class="list-decimal space-y-1.5 break-words pl-5 text-sm"></ol>
+          </div>
+          <div class="min-w-0 rounded-lg bg-white p-4 shadow-sm dark:bg-slate-800">
+            <h2 class="mb-3 font-semibold">Recent Activity</h2>
+            <ul id="activity" class="space-y-2 break-words text-sm"></ul>
+          </div>
+        </section>
+        <section id="recordsPanel" class="mt-6 hidden min-w-0 rounded-lg bg-white p-4 shadow-sm dark:bg-slate-800" aria-label="Module records">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="recordsTitle" class="font-semibold"></h2>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Records are saved to the local SQLite database. Maximum 200 records shown.</p>
+            </div>
+            <button id="addRecordBtn" type="button" class="rounded bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Add record</button>
+          </div>
+          <div id="recordsContent" class="min-w-0"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white px-4 py-3 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+      © 2019 E.C. (2026) Smart ERP System – Internship Project | College of Computing, Department of Information Technology | Bekele Abebe
+    </footer>
+  </div>
+
+  <!-- Reusable record editor -->
+  <dialog id="recordDialog" class="w-[min(94vw,36rem)] rounded-xl bg-white p-0 text-slate-800 shadow-xl backdrop:bg-slate-950/50 dark:bg-slate-800 dark:text-slate-100">
+    <form id="recordForm" class="space-y-4 p-5 sm:p-6">
+      <div>
+        <h2 id="recordDialogTitle" class="text-xl font-bold"></h2>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Enter the module record details. Required fields are marked.</p>
+      </div>
+      <input id="recordId" type="hidden">
+      <div>
+        <label for="recordTitle" class="mb-1 block text-sm font-medium">Title *</label>
+        <input id="recordTitle" maxlength="160" required class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600">
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label for="recordReference" class="mb-1 block text-sm font-medium">Reference</label>
+          <input id="recordReference" maxlength="64" class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600">
+        </div>
+        <div>
+          <label for="recordStatus" class="mb-1 block text-sm font-medium">Status</label>
+          <select id="recordStatus" class="w-full rounded border border-slate-300 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700"></select>
+        </div>
+      </div>
+      <div>
+        <label for="recordAmount" class="mb-1 block text-sm font-medium">Amount (ETB)</label>
+        <input id="recordAmount" type="number" min="0" step="0.01" class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600">
+      </div>
+      <div>
+        <label for="recordDescription" class="mb-1 block text-sm font-medium">Description</label>
+        <textarea id="recordDescription" rows="2" maxlength="2000" class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600"></textarea>
+      </div>
+      <div>
+        <label for="recordDetails" class="mb-1 block text-sm font-medium">Details / notes</label>
+        <textarea id="recordDetails" rows="3" maxlength="5000" class="w-full w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600"></textarea>
+      </div>
+      <p id="recordError" class="hidden text-sm text-red-600" role="alert"></p>
+      <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <button id="cancelRecordBtn" type="button" class="rounded border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:hover:bg-slate-700">Cancel</button>
+        <button type="submit" class="rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Save record</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Administrator user editor -->
+  <dialog id="userDialog" class="w-[min(94vw,36rem)] rounded-xl bg-white p-0 text-slate-800 shadow-xl backdrop:bg-slate-950/50 dark:bg-slate-800 dark:text-slate-100">
+    <form id="userForm" class="space-y-4 p-5 sm:p-6">
+      <div>
+        <h2 id="userDialogTitle" class="text-xl font-bold">Create user account</h2>
+        <p id="userPasswordHelp" class="mt-1 text-sm text-slate-500 dark:text-slate-400">Password must be between 6 and 12 characters and must not contain spaces.</p>
+      </div>
+      <input id="editUserId" type="hidden">
+      <div>
+        <label for="userName" class="mb-1 block text-sm font-medium">Full name *</label>
+        <input id="userName" maxlength="120" required class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600">
+      </div>
+      <div>
+        <label for="userEmail" class="mb-1 block text-sm font-medium">Email *</label>
+        <input id="userEmail" type="email" maxlength="254" required class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600">
+      </div>
+      <div>
+        <label for="userRole" class="mb-1 block text-sm font-medium">Role *</label>
+        <select id="userRole" required class="w-full rounded border border-slate-300 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700"></select>
+      </div>
+      <div id="newUserPasswordGroup">
+        <label for="userPassword" class="mb-1 block text-sm font-medium">Temporary password *</label>
+        <input id="userPassword" type="password" minlength="6" maxlength="12" pattern="[^\s]{6,12}" title="Password must be between 6 and 12 characters and must not contain spaces." autocomplete="new-password" class="w-full rounded border border-slate-300 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600">
+      </div>
+      <p id="userError" class="hidden text-sm text-red-600" role="alert"></p>
+      <div class="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <button id="cancelUserBtn" type="button" class="rounded border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:hover:bg-slate-700">Cancel</button>
+        <button type="submit" class="rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Save user</button>
+      </div>
+    </form>
+  </dialog>
+
+</body>
+</html>

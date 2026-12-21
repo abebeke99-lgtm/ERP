@@ -1,5 +1,18 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from "react";
 import Icon from "../Icon";
+
+interface ModalProps {
+  open: boolean;
+  onClose?: () => void;
+  title: ReactNode;
+  description?: ReactNode;
+  children?: ReactNode;
+  footer?: ReactNode;
+  closable?: boolean;
+  closeOnBackdrop?: boolean;
+  closeOnEscape?: boolean;
+  className?: string;
+}
 
 export default function Modal({
   open,
@@ -12,8 +25,8 @@ export default function Modal({
   closeOnBackdrop = true,
   closeOnEscape = true,
   className = ""
-}) {
-  const dialogRef = useRef(null);
+}: ModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -25,12 +38,12 @@ export default function Modal({
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  function handleCancel(event) {
+  function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
     event.preventDefault();
     if (closeOnEscape) onClose?.();
   }
 
-  function handleBackdropClick(event) {
+  function handleBackdropClick(event: React.MouseEvent<HTMLDialogElement>) {
     if (closeOnBackdrop && event.target === event.currentTarget) onClose?.();
   }
 

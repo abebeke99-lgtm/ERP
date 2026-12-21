@@ -8,8 +8,16 @@ import LogoutButton from "./LogoutButton";
 import Dropdown from "./common/Dropdown";
 import SearchBar from "./common/SearchBar";
 import NotificationBell from "./tasks/NotificationBell";
+import { useTheme } from "../hooks/useTheme";
 
-function SearchBox({ user, className = "", onNavigate, inputId = "workspace-search" }) {
+interface SearchBoxProps {
+  user: ReturnType<typeof useAuth>["user"];
+  className?: string;
+  onNavigate?: () => void;
+  inputId?: string;
+}
+
+function SearchBox({ user, className = "", onNavigate, inputId = "workspace-search" }: SearchBoxProps) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -47,7 +55,7 @@ function SearchBox({ user, className = "", onNavigate, inputId = "workspace-sear
           setQuery(event.target.value);
           setOpen(true);
         }}
-        placeholder="Search pages…"
+        placeholder="Search pages..."
         value={query}
       />
       {open && query.trim() && (
@@ -120,6 +128,7 @@ export default function Topbar({ onMenuClick, onToggleSidebar }) {
   const pageTitle = page?.label || "Workspace";
   const section = page?.breadcrumbs?.slice(0, -1).join(" / ") || roleMenu?.roleName || "";
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <>
@@ -148,6 +157,14 @@ export default function Topbar({ onMenuClick, onToggleSidebar }) {
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          <button
+            type="button"
+            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            className="grid h-11 w-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
+            onClick={toggleTheme}
+          >
+            <Icon name={theme === "dark" ? "spark" : "clock"} className="h-5 w-5" />
+          </button>
           <SearchBox user={user} className="hidden flex-1 lg:block" inputId="workspace-search-desktop" />
           <button
             type="button"

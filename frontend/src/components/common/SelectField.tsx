@@ -1,3 +1,15 @@
+import type { ReactNode, SelectHTMLAttributes } from "react";
+
+interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  id: string;
+  label: string;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  className?: string;
+  children?: ReactNode;
+}
+
 export default function SelectField({
   id,
   label,
@@ -7,7 +19,7 @@ export default function SelectField({
   children,
   className = "",
   ...selectProps
-}) {
+}: SelectFieldProps) {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
 

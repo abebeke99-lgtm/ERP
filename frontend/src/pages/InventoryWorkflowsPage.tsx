@@ -47,7 +47,7 @@ export default function InventoryWorkflowsPage({ title, description, workflow: i
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
-  const [form, setForm] = useState({});
+  const [form, setForm] = useState<any>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);

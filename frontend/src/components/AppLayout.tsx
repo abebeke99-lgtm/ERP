@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
-import Breadcrumb from "./Breadcrumb";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
@@ -31,8 +30,7 @@ export default function AppLayout() {
           onMenuClick={() => setSidebarOpen(true)}
           onToggleSidebar={() => setSidebarCollapsed((value) => !value)}
         />
-        <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1440px] px-4 py-5 outline-none sm:px-6 sm:py-7 lg:px-8">
-          <Breadcrumb />
+        <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1440px] px-4 py-4 outline-none sm:px-6 sm:py-5 lg:px-8">
           <Outlet />
         </main>
       </div>

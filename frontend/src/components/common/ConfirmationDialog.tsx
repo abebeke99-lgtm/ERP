@@ -1,5 +1,18 @@
+import type { ReactNode } from "react";
 import Button from "./Button";
 import Modal from "./Modal";
+
+interface ConfirmationDialogProps {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title?: ReactNode;
+  description?: ReactNode;
+  confirmLabel?: ReactNode;
+  cancelLabel?: ReactNode;
+  variant?: "primary" | "secondary" | "ghost" | "danger" | "success";
+  loading?: boolean;
+}
 
 export default function ConfirmationDialog({
   open,
@@ -11,7 +24,7 @@ export default function ConfirmationDialog({
   cancelLabel = "Cancel",
   variant = "danger",
   loading = false
-}) {
+}: ConfirmationDialogProps) {
   return (
     <Modal
       closeOnBackdrop={!loading}

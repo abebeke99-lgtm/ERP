@@ -4,7 +4,14 @@ function dateLabel(value) {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
 }
 
-export default function NotificationList({ notifications, onRead, onOpen, emptyMessage }) {
+interface NotificationListProps {
+  notifications: any[];
+  onRead: (notification: any) => void | Promise<void>;
+  onOpen: (notification: any) => void;
+  emptyMessage?: string;
+}
+
+export default function NotificationList({ notifications, onRead, onOpen, emptyMessage }: NotificationListProps) {
   if (!notifications.length) {
     return <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-4 text-sm text-slate-500">{emptyMessage || "You have no notifications."}</p>;
   }

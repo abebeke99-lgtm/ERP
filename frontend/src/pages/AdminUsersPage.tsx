@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Alert from "../components/common/Alert";
 import Button from "../components/common/Button";
 import ConfirmationDialog from "../components/common/ConfirmationDialog";
@@ -20,6 +20,7 @@ import {
   getAdminUserSummary,
   listAdminDepartments,
   listAdminRoles,
+  listAdminUserHistory,
   listAdminUsers,
   resetAdminUserPassword,
   updateAdminUser
@@ -65,7 +66,7 @@ function isPagination(value) {
 }
 
 function newUserValues(roles) {
-  const employeeRole = roles.find((role) => role.slug === "employee");
+  const employeeRole = roles.find((role) => role.slug === "employee" && (role.isActive ?? true));
   return {
     username: "",
     firstName: "",
@@ -97,12 +98,18 @@ export default function AdminUsersPage({ page }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [roleFilter, setRoleFilter] = useState("");
+  const [statusControl, setStatusControl] = useState("all");
+  const [sortBy, setSortBy] = useState<"createdAt" | "email" | "status" | "lastLoginAt">("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [confirmSave, setConfirmSave] = useState(false);
 
-  const statusFilter = {
+  const pageStatusFilter = {
     "Active Users": "active",
     "Inactive Users": "inactive",
     "Suspended Accounts": "suspended"
   }[page.label];
+  const statusFilter = pageStatusFilter || (statusControl === "all" ? undefined : statusControl);
 
   useEffect(() => {
     if (page.label === "Add User") {
@@ -147,8 +154,9 @@ export default function AdminUsersPage({ page }) {
         limit: 20,
         q: search || undefined,
         status: statusFilter,
-        sortBy: "createdAt",
-        sortOrder: "desc"
+        role: roleFilter || undefined,
+        sortBy,
+        sortOrder
       }),
       getAdminUserSummary()
     ]).then(([result, nextSummary]) => {
@@ -171,7 +179,7 @@ export default function AdminUsersPage({ page }) {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [currentPage, refreshVersion, search, statusFilter]);
+  }, [currentPage, refreshVersion, roleFilter, search, sortBy, sortOrder, statusFilter]);
 
   function openCreateForm() {
     setForm({ mode: "create", user: null, values: newUserValues(roles) });
@@ -197,23 +205,31 @@ export default function AdminUsersPage({ page }) {
     setForm((current) => ({ ...current, values: { ...current.values, [field]: value } }));
   }
 
-  async function saveUser(event) {
-    event.preventDefault();
+  async function saveUser(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     if (form.mode === "create" && !isValidPassword(form.values.password)) {
       setError(PASSWORD_POLICY_MESSAGE);
+      return;
+    }
+    const { confirmPassword, ...values } = form.values;
+    if (form.mode === "create" && values.password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+    const roleChanged = form.mode === "edit" && values.role !== (form.user.role?.id || "");
+    const statusChanged = form.mode === "edit" && values.status !== form.user.status;
+    if ((roleChanged || statusChanged) && !confirmSave) {
+      setConfirmSave(true);
       return;
     }
     setSaving(true);
     setError("");
     try {
-      const { confirmPassword, ...values } = form.values;
-      if (form.mode === "create" && values.password !== confirmPassword) {
-        throw new Error("Passwords do not match.");
-      }
       if (!values.department) values.department = null;
       if (form.mode === "create") await createAdminUser(values);
       else await updateAdminUser(form.user.id, values);
       setForm(null);
+      setConfirmSave(false);
       setNotice(form.mode === "create" ? "User account created." : "User account updated.");
       setRefreshVersion((version) => version + 1);
     } catch (requestError) {
@@ -266,6 +282,7 @@ export default function AdminUsersPage({ page }) {
       setSaving(false);
     }
   }
+
 
   function submitSearch(event) {
     event.preventDefault();
@@ -324,19 +341,26 @@ export default function AdminUsersPage({ page }) {
       </section>
 
       <section className="surface-card p-4 sm:p-5">
-        <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={submitSearch}>
-          <InputField
-            className="w-full sm:max-w-md"
-            id="admin-user-search"
-            label="Search users"
-            maxLength={100}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Name, username, or email"
-            type="search"
-            value={searchInput}
-          />
-          <Button type="submit">Search</Button>
-          <Button type="button" variant="secondary" onClick={() => { setSearchInput(""); setSearch(""); setCurrentPage(1); }}>Clear</Button>
+        <form className="grid gap-3 md:grid-cols-5 md:items-end" onSubmit={submitSearch}>
+          <InputField className="md:col-span-2" id="admin-user-search" label="Search users" maxLength={100} onChange={(event) => setSearchInput(event.target.value)} placeholder="Name, username, or email" type="search" value={searchInput} />
+          <SelectField id="user-filter-role" label="Role" value={roleFilter} onChange={(e) => { setCurrentPage(1); setRoleFilter(e.target.value); }}>
+            <option value="">All roles</option>
+            {roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+          </SelectField>
+          <SelectField id="user-filter-status" label="Status" value={pageStatusFilter || statusControl} disabled={Boolean(pageStatusFilter)} onChange={(e) => { setCurrentPage(1); setStatusControl(e.target.value); }}>
+            <option value="all">All statuses</option>
+            <option value="active">Active</option>
+            <option value="invited">Invited</option>
+            <option value="suspended">Suspended</option>
+            <option value="inactive">Inactive (invited/suspended)</option>
+          </SelectField>
+          <div className="flex gap-2"><Button type="submit">Search</Button><Button type="button" variant="secondary" onClick={() => { setSearchInput(""); setSearch(""); setRoleFilter(""); setStatusControl("all"); setCurrentPage(1); }}>Clear</Button></div>
+          <SelectField id="user-sort-by" label="Sort by" value={sortBy} onChange={(e) => { setCurrentPage(1); setSortBy(e.target.value as "createdAt" | "email" | "status" | "lastLoginAt"); }}>
+            <option value="createdAt">Created date</option><option value="email">Email</option><option value="status">Status</option><option value="lastLoginAt">Last sign in</option>
+          </SelectField>
+          <SelectField id="user-sort-order" label="Order" value={sortOrder} onChange={(e) => { setCurrentPage(1); setSortOrder(e.target.value as "asc" | "desc"); }}>
+            <option value="desc">Descending</option><option value="asc">Ascending</option>
+          </SelectField>
         </form>
       </section>
 
@@ -363,7 +387,7 @@ export default function AdminUsersPage({ page }) {
 
       <Modal
         open={Boolean(form)}
-        onClose={() => !saving && setForm(null)}
+        onClose={() => { if (!saving) { setForm(null); setConfirmSave(false); } }}
         title={form?.mode === "create" ? "Create user account" : "Edit user account"}
         description="Account changes are audited. Passwords are hashed and never returned by the API."
         className="max-w-2xl"
@@ -376,7 +400,7 @@ export default function AdminUsersPage({ page }) {
             <InputField id="last-name" label="Last name" maxLength={80} required value={form.values.lastName} onChange={(event) => updateForm("lastName", event.target.value)} />
             <SelectField id="user-role" label="Role" required value={form.values.role} onChange={(event) => updateForm("role", event.target.value)}>
               <option value="">Select a role</option>
-              {roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+              {roles.filter((role) => role.isActive ?? true).map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
             </SelectField>
             <SelectField id="user-department" label="Department" value={form.values.department} onChange={(event) => updateForm("department", event.target.value)}>
               <option value="">No department</option>
@@ -419,6 +443,17 @@ export default function AdminUsersPage({ page }) {
           </div>
         </form>
       </Modal>
+
+
+      <ConfirmationDialog
+        open={confirmSave && Boolean(form?.mode === "edit")}
+        onClose={() => setConfirmSave(false)}
+        onConfirm={() => saveUser()}
+        title="Confirm role or status change?"
+        description="Changing a role or account status is audited and may revoke active sessions."
+        confirmLabel="Apply changes"
+        loading={saving}
+      />
 
       {statusTarget?.user && (
         <ConfirmationDialog

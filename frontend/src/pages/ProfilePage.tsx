@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { useNavigate } from "react-router-dom";
 import Alert from "../components/common/Alert";
 import Badge from "../components/common/Badge";
@@ -11,6 +13,11 @@ import { api, getApiError } from "../services/api.ts";
 import { useAuth } from "../context/AuthContext";
 import { isValidPassword, PASSWORD_POLICY_MESSAGE } from "../services/passwordPolicy.js";
 
+const profilePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Enter your current password."),
+  newPassword: z.string().min(6, "Enter a valid new password.")
+});
+
 function initials(user) {
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.username || user?.email || "U";
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("");
@@ -19,8 +26,7 @@ function initials(user) {
 export default function ProfilePage() {
   const { user, refreshProfile, changePassword } = useAuth();
   const navigate = useNavigate();
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
+  const { register, handleSubmit } = useForm<{ currentPassword: string; newPassword: string }>({ defaultValues: { currentPassword: "", newPassword: "" } });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
@@ -42,17 +48,21 @@ export default function ProfilePage() {
     return () => { active = false; };
   }, []);
 
-  async function handleChangePassword(event) {
-    event.preventDefault();
+  async function handleChangePassword(values: { currentPassword: string; newPassword: string }) {
     setError("");
     setNotice("");
-    if (!isValidPassword(newPassword)) {
+    const parsed = profilePasswordSchema.safeParse(values);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message || "Check your password values.");
+      return;
+    }
+    if (!isValidPassword(parsed.data.newPassword)) {
       setError(PASSWORD_POLICY_MESSAGE);
       return;
     }
     setSubmitting(true);
     try {
-      const result = await changePassword({ currentPassword, newPassword });
+      const result = await changePassword(parsed.data);
       navigate("/login", { replace: true, state: { notice: result.message } });
     } catch (requestError) {
       setError(getApiError(requestError));
@@ -108,7 +118,7 @@ export default function ProfilePage() {
                 </div>
                 <div>
                   <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Role</dt>
-                  <dd className="mt-1"><Badge tone="info">{user.role?.name || "—"}</Badge></dd>
+                  <dd className="mt-1"><Badge tone="info">{typeof user.role === "string" ? user.role : user.role?.name || "—"}</Badge></dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Status</dt>
@@ -126,7 +136,7 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              <form className="mt-5 space-y-4" onSubmit={handleChangePassword}>
+              <form className="mt-5 space-y-4" onSubmit={handleSubmit(handleChangePassword)}>
                 <label className="field-label" htmlFor="profile-current-password">
                   Current password<span className="ml-1 text-red-600" aria-hidden="true">*</span>
                   <PasswordInput
@@ -134,8 +144,7 @@ export default function ProfilePage() {
                     autoComplete="current-password"
                     maxLength={72}
                     required
-                    value={currentPassword}
-                    onChange={(event) => setCurrentPassword(event.target.value)}
+                    {...register("currentPassword")}
                   />
                 </label>
                 <label className="field-label" htmlFor="profile-new-password">
@@ -145,13 +154,8 @@ export default function ProfilePage() {
                     autoComplete="new-password"
                     maxLength={12}
                     minLength={6}
-                    onInvalid={(event) => event.currentTarget.setCustomValidity(PASSWORD_POLICY_MESSAGE)}
                     required
-                    value={newPassword}
-                    onChange={(event) => {
-                      event.currentTarget.setCustomValidity("");
-                      setNewPassword(event.target.value);
-                    }}
+                    {...register("newPassword")}
                   />
                 </label>
                 <p className="text-xs leading-5 text-slate-500">{PASSWORD_POLICY_MESSAGE}</p>

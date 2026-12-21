@@ -15,7 +15,7 @@ export default function UnauthorizedPage() {
           <Icon className="h-6 w-6" name="security" />
         </span>
         <div className="mt-4"><StatusBadge tone="warning">Access restricted</StatusBadge></div>
-        <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">You don’t have permission to view this page</h1>
+        <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">You don't have permission to view this page</h1>
         <p className="mt-3 text-sm leading-7 text-slate-600">Your assigned role does not include this workspace. If you believe this is a mistake, contact your administrator.</p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Link className="primary-button" to={dashboardPath}>Return to dashboard</Link>

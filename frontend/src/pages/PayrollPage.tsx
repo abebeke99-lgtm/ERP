@@ -17,7 +17,7 @@ const personName = (employee) => {
 
 export default function PayrollPage({ title, description, view = "runs" }) {
   const { user } = useAuth();
-  const role = user?.role?.slug || user?.role;
+  const role = typeof user?.role === "string" ? user.role : user?.role?.slug;
   const canEditSalary = ["administrator", "hr_manager"].includes(role);
   const canRun = ["administrator", "hr_manager"].includes(role);
   const canApprove = ["administrator", "finance_accounting_officer"].includes(role);

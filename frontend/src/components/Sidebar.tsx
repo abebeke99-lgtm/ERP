@@ -132,7 +132,7 @@ export default function Sidebar({ open, collapsed, onNavigate, onExpand }) {
         </LogoutButton>
         {!collapsed && (
           <div className="mt-3 border-t border-white/10 px-2 pt-3">
-            <p className="truncate text-xs font-medium text-slate-300">{user?.role?.name || "ERP user"}</p>
+            <p className="truncate text-xs font-medium text-slate-300">{typeof user?.role === "string" ? user.role : user?.role?.name || "ERP user"}</p>
             <p className="mt-1 text-[11px] leading-5 text-slate-500">Menu access follows your assigned role.</p>
           </div>
         )}

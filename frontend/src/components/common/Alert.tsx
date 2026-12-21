@@ -1,4 +1,12 @@
+import type { ReactNode } from "react";
 import Icon from "../Icon";
+
+interface AlertProps {
+  children: ReactNode;
+  variant?: "info" | "success" | "warning" | "error";
+  title?: ReactNode;
+  className?: string;
+}
 
 const variants = {
   info: {
@@ -23,7 +31,7 @@ const variants = {
   }
 };
 
-export default function Alert({ children, variant = "error", title, className = "" }) {
+export default function Alert({ children, variant = "error", title, className = "" }: AlertProps) {
   const style = variants[variant] || variants.error;
   const role = variant === "error" || variant === "warning" ? "alert" : "status";
 

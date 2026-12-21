@@ -1,6 +1,16 @@
+import type { ReactNode } from "react";
 import Card from "./Card";
 
-export default function DashboardCard({ title, icon = "reports", description, actions, children, className = "" }) {
+interface DashboardCardProps {
+  title: ReactNode;
+  icon?: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}
+
+export default function DashboardCard({ title, icon = "reports", description, actions, children, className = "" }: DashboardCardProps) {
   return (
     <Card
       actions={actions}

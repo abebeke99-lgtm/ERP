@@ -16,6 +16,8 @@ import NotificationsPage from "./pages/NotificationsPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import AdminRolesPage from "./pages/AdminRolesPage";
 import AdminPermissionsPage from "./pages/AdminPermissionsPage";
+import AdminRolePermissionsPage from "./pages/AdminRolePermissionsPage";
+import AdminAuditLogsPage from "./pages/AdminAuditLogsPage";
 import AdminDepartmentsPage from "./pages/AdminDepartmentsPage";
 import { roleMenus, getRoleMenu, findPageByPath } from "./config/menuConfig.js";
 import { getDashboardPath } from "./config/rolePermissions.js";
@@ -73,7 +75,7 @@ function CustomRoleLayout() {
   const { roleSlug } = useParams();
   const { user } = useAuth();
   const isCustomRole = Boolean(
-    user?.role?.slug === roleSlug
+    (typeof user?.role === "string" ? user.role : user?.role?.slug) === roleSlug
     && !roleMenus[roleSlug]
     && getRoleMenu(user)
   );
@@ -102,6 +104,8 @@ function pageElement(page) {
   if (page.pageType === "adminUsers") content = <AdminUsersPage page={page} />;
   if (page.pageType === "adminRoles") content = <AdminRolesPage page={page} />;
   if (page.pageType === "adminPermissions") content = <AdminPermissionsPage page={page} />;
+  if (page.pageType === "adminRolePermissions") content = <AdminRolePermissionsPage page={page} />;
+  if (page.pageType === "adminAuditLogs") content = <AdminAuditLogsPage page={page} />;
   if (page.pageType === "adminDepartments") content = <AdminDepartmentsPage page={page} />;
   if (page.pageType === "leaveTypes") content = <LeaveTypesPage page={page} />;
   if (page.pageType === "erpModule") content = <ErpModulePage title={page.label} description={page.description} moduleSlug={page.moduleSlug} />;

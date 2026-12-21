@@ -228,7 +228,7 @@ export default function TaskDashboardSection({ roleMenu }) {
         <EmptyState title="Task dashboard unavailable" description="Task data could not be loaded. Use the task pages to retry or contact your administrator." icon="tasks" />
       )}
 
-      {taskForm && <TaskForm user={user} canAssign={data?.canAssign || false} task={taskForm.task} onClose={() => setTaskForm(null)} onSave={saveTask} />}
+      {taskForm && <TaskForm user={user} canAssign={data?.canAssign || false} task={taskForm.task} initialStart={new Date()} onClose={() => setTaskForm(null)} onSave={saveTask} />}
       {selectedTask && (
         <TaskDetails
           task={selectedTask}

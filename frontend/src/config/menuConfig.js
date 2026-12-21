@@ -187,8 +187,10 @@ export const roleMenus = Object.freeze({
       group("Roles & Permissions", [
         page("All Roles", "Manage system and custom roles.", { pageType: "adminRoles" }),
         page("Create Role", "Create a role and select its permissions.", { pageType: "adminRoles" }),
-        page("Permission Catalog", "Manage permission definitions for assignment to roles.", { pageType: "adminPermissions" })
+        page("Permission Catalog", "Manage permission definitions for assignment to roles.", { pageType: "adminPermissions" }),
+        page("Role Permissions", "View and manage role-to-permission assignments in a matrix.", { pageType: "adminRolePermissions" })
       ], "roles"),
+      page("Audit Logs", "Review administrative and security audit activity.", { icon: "audit", pageType: "adminAuditLogs" }),
       group("Departments", [
         page("Departments", "Manage the department directory, hierarchy, and managers.", { pageType: "adminDepartments" })
       ], "departments"),

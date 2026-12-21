@@ -1,8 +1,32 @@
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { listTaskAssignees } from "../../services/taskService.ts";
 import { getApiError } from "../../services/api.ts";
 import Alert from "../common/Alert";
 import Icon from "../Icon";
+
+interface TaskFormValues {
+  title: string;
+  description: string;
+  priority: "low" | "medium" | "high" | "urgent";
+  category: string;
+  startDate: string;
+  dueDate: string;
+  reminderAt: string;
+  assignedTo: string;
+}
+
+const taskSchema = z.object({
+  title: z.string().trim().min(1, "Enter a task title."),
+  description: z.string().trim(),
+  priority: z.enum(["low", "medium", "high", "urgent"]),
+  category: z.string().trim(),
+  startDate: z.string().min(1, "Select a start date and time."),
+  dueDate: z.string(),
+  reminderAt: z.string(),
+  assignedTo: z.string()
+});
 
 function toLocalDateTime(value) {
   if (!value) return "";
@@ -20,8 +44,27 @@ function assigneeId(task) {
   return task?.assignedTo?._id || task?.assignedTo || "";
 }
 
-export default function TaskForm({ user, canAssign, task, initialStart, onClose, onSave }) {
-  const [values, setValues] = useState({
+interface TaskFormProps {
+  user: { id?: string } | null;
+  canAssign: boolean;
+  task?: {
+    title?: string;
+    description?: string;
+    priority?: "low" | "medium" | "high" | "urgent";
+    category?: string;
+    startDate?: string;
+    dueDate?: string;
+    reminderAt?: string;
+    assignedTo?: { _id?: string } | string;
+  } | null;
+  initialStart?: Date | string;
+  onClose: () => void;
+  onSave: (values: Record<string, unknown>) => Promise<void>;
+}
+
+export default function TaskForm({ user, canAssign, task, initialStart, onClose, onSave }: TaskFormProps) {
+  const { register, handleSubmit, watch } = useForm<TaskFormValues>({
+    defaultValues: {
     title: task?.title || "",
     description: task?.description || "",
     priority: task?.priority || "medium",
@@ -30,6 +73,7 @@ export default function TaskForm({ user, canAssign, task, initialStart, onClose,
     dueDate: toLocalDateTime(task?.dueDate || ""),
     reminderAt: toLocalDateTime(task?.reminderAt || ""),
     assignedTo: assigneeId(task) || user?.id || ""
+    }
   });
   const [assignees, setAssignees] = useState([]);
   const [assigneesLoading, setAssigneesLoading] = useState(false);
@@ -54,26 +98,34 @@ export default function TaskForm({ user, canAssign, task, initialStart, onClose,
     return () => { active = false; };
   }, [canAssign]);
 
-  function changeField(event) {
-    const { name, value } = event.target;
-    setValues((current) => ({ ...current, [name]: value }));
-  }
-
-  async function submit(event) {
-    event.preventDefault();
+  async function submit(values: TaskFormValues) {
+    const parsed = taskSchema.safeParse(values);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message || "Check the task fields.");
+      return;
+    }
     setError("");
     setSaving(true);
     try {
-      const payload = {
-        title: values.title.trim(),
-        description: values.description.trim(),
-        priority: values.priority,
-        category: values.category.trim(),
-        startDate: toIsoDate(values.startDate),
-        dueDate: toIsoDate(values.dueDate),
-        reminderAt: toIsoDate(values.reminderAt)
+      const payload: {
+        title: string;
+        description: string;
+        priority: "low" | "medium" | "high" | "urgent";
+        category: string;
+        startDate: string;
+        dueDate: string;
+        reminderAt: string;
+        assignedTo?: string;
+      } = {
+        title: parsed.data.title,
+        description: parsed.data.description,
+        priority: parsed.data.priority,
+        category: parsed.data.category,
+        startDate: toIsoDate(parsed.data.startDate),
+        dueDate: toIsoDate(parsed.data.dueDate),
+        reminderAt: toIsoDate(parsed.data.reminderAt)
       };
-      if (canAssign) payload.assignedTo = values.assignedTo;
+      if (canAssign) payload.assignedTo = parsed.data.assignedTo;
       await onSave(payload);
     } catch (requestError) {
       setError(getApiError(requestError));
@@ -99,18 +151,18 @@ export default function TaskForm({ user, canAssign, task, initialStart, onClose,
           {error && <div className="mb-4"><Alert variant="error">{error}</Alert></div>}
           {assigneesError && <div className="mb-4"><Alert variant="warning">{assigneesError}</Alert></div>}
 
-          <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+          <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit(submit)}>
             <label className="field-label sm:col-span-2">
               Task title<span className="ml-1 text-red-600" aria-hidden="true">*</span>
-              <input autoFocus className="form-input" maxLength={160} name="title" required value={values.title} onChange={changeField} />
+              <input autoFocus className="form-input" maxLength={160} required {...register("title")} />
             </label>
             <label className="field-label sm:col-span-2">
               Description
-              <textarea className="form-input min-h-24 resize-y" maxLength={2000} name="description" rows={3} value={values.description} onChange={changeField} />
+              <textarea className="form-input min-h-24 resize-y" maxLength={2000} rows={3} {...register("description")} />
             </label>
             <label className="field-label">
               Priority
-              <select className="form-input" name="priority" value={values.priority} onChange={changeField}>
+              <select className="form-input" {...register("priority")}>
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High</option>
@@ -119,24 +171,24 @@ export default function TaskForm({ user, canAssign, task, initialStart, onClose,
             </label>
             <label className="field-label">
               Category
-              <input className="form-input" maxLength={80} name="category" value={values.category} onChange={changeField} />
+              <input className="form-input" maxLength={80} {...register("category")} />
             </label>
             <label className="field-label">
               Start date and time<span className="ml-1 text-red-600" aria-hidden="true">*</span>
-              <input className="form-input" name="startDate" required type="datetime-local" value={values.startDate} onChange={changeField} />
+              <input className="form-input" required type="datetime-local" {...register("startDate")} />
             </label>
             <label className="field-label">
               Due date and time
-              <input className="form-input" min={values.startDate} name="dueDate" type="datetime-local" value={values.dueDate} onChange={changeField} />
+              <input className="form-input" min={watch("startDate")} type="datetime-local" {...register("dueDate")} />
             </label>
             <label className="field-label">
               Reminder
-              <input className="form-input" max={values.dueDate || undefined} name="reminderAt" type="datetime-local" value={values.reminderAt} onChange={changeField} />
+              <input className="form-input" max={watch("dueDate") || undefined} type="datetime-local" {...register("reminderAt")} />
             </label>
             {canAssign ? (
               <label className="field-label">
                 Assign to
-                <select className="form-input" name="assignedTo" required value={values.assignedTo} onChange={changeField} disabled={assigneesLoading || Boolean(assigneesError)}>
+                <select className="form-input" required {...register("assignedTo")} disabled={assigneesLoading || Boolean(assigneesError)}>
                   <option value="">Select an active user</option>
                   {assignees.map((assignee) => (
                     <option key={assignee.id} value={assignee.id}>

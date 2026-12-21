@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Alert from "../components/common/Alert";
 import PasswordInput from "../components/common/PasswordInput";
@@ -11,20 +13,36 @@ import {
   REGISTRATION_PASSWORD_POLICY_MESSAGE
 } from "../services/passwordPolicy.js";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const USERNAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$/;
+const loginSchema = z.object({
+  identifier: z.string().trim().min(1, "Enter your email address or username."),
+  password: z.string().min(1, "Enter your password.")
+});
+
+const registerSchema = z.object({
+  fullName: z.string().trim().min(1, "Enter your full name."),
+  email: z.email("Enter a valid email address."),
+  phone: z.string().trim().min(7, "Enter a valid phone number."),
+  password: z.string().min(8, "Enter a strong password."),
+  confirmPassword: z.string().min(1, "Confirm your password.")
+}).refine((values) => values.password === values.confirmPassword, { message: "Passwords do not match.", path: ["confirmPassword"] });
+
+interface AuthFormValues {
+  fullName: string;
+  email: string;
+  phone: string;
+  identifier: string;
+  password: string;
+  confirmPassword: string;
+}
 
 export default function AuthPage({ mode }) {
   const isRegister = mode === "register";
   const { login, register, user, isInitializing } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const { register: registerField, handleSubmit } = useForm<AuthFormValues>({
+    defaultValues: { fullName: "", email: "", phone: "", identifier: "", password: "", confirmPassword: "" }
+  });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -34,54 +52,40 @@ export default function AuthPage({ mode }) {
     }
   }, [isInitializing, navigate, user]);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  async function submit(values: AuthFormValues) {
     if (isInitializing) return;
     setError("");
 
-    if (isRegister && !isStrongRegistrationPassword(password)) {
+    const result = isRegister ? registerSchema.safeParse(values) : loginSchema.safeParse(values);
+    if (!result.success) {
+      setError(result.error.issues[0]?.message || "Check your form values.");
+      return;
+    }
+
+    if (isRegister && !isStrongRegistrationPassword(values.password)) {
       setError(REGISTRATION_PASSWORD_POLICY_MESSAGE);
       return;
-    }
-    if (isRegister && !fullName.trim()) {
-      setError("Enter your full name.");
-      return;
-    }
-    if (!isRegister) {
-      const trimmedIdentifier = identifier.trim();
-      if (!(EMAIL_PATTERN.test(trimmedIdentifier) || USERNAME_PATTERN.test(trimmedIdentifier))) {
-        setError("Enter a valid email address or username.");
-        return;
-      }
-    }
-    if (isRegister && password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
-    if (isRegister) {
-      const phoneDigits = phone.replace(/\D/g, "");
-      if (!/^\+?[0-9().\-\s]+$/.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
-        setError("Enter a valid phone number.");
-        return;
-      }
     }
 
     setSubmitting(true);
     try {
       if (isRegister) {
-        const [firstName = "", ...lastNameParts] = fullName.trim().split(/\s+/).filter(Boolean);
-        await register({ firstName, lastName: lastNameParts.join(" "), email: email.trim(), phone: phone.trim(), password });
+        const [firstName = "", ...lastNameParts] = values.fullName.trim().split(/\s+/).filter(Boolean);
+        const phoneDigits = values.phone.replace(/\D/g, "");
+        if (!/^\+?[0-9().\-\s]+$/.test(values.phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+          setError("Enter a valid phone number.");
+          return;
+        }
+        await register({ firstName, lastName: lastNameParts.join(" "), email: values.email.trim(), phone: values.phone.trim(), password: values.password });
         navigate("/login", { replace: true, state: { success: "Your account was created successfully. Sign in to continue." } });
       } else {
-        const signedInUser = await login({ identifier: identifier.trim(), password });
+        const signedInUser = await login({ identifier: values.identifier.trim(), password: values.password });
         if (signedInUser.mustChangePassword) {
           navigate("/change-password", { replace: true });
           return;
         }
-        const requestedPath = location.state?.from;
-        const returnTo = typeof requestedPath === "string" && canAccess(signedInUser, requestedPath)
-          ? requestedPath
-          : null;
+        const requestedPath = (location.state as { from?: unknown } | null)?.from;
+        const returnTo = typeof requestedPath === "string" && canAccess(signedInUser, requestedPath) ? requestedPath : null;
         navigate(returnTo || getDashboardPath(signedInUser) || "/dashboard", { replace: true });
       }
     } catch (requestError) {
@@ -138,7 +142,7 @@ export default function AuthPage({ mode }) {
             {location.state?.notice && <div className="mt-4"><Alert variant="warning">{location.state.notice}</Alert></div>}
             {location.state?.success && <div className="mt-4"><Alert variant="success">{location.state.success}</Alert></div>}
 
-            <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+            <form className="mt-6 space-y-4" onSubmit={handleSubmit(submit)}>
               {isRegister ? (
                 <>
                   <label className="field-label" htmlFor="auth-full-name">
@@ -149,8 +153,7 @@ export default function AuthPage({ mode }) {
                       className="form-input"
                       maxLength={161}
                       required
-                      value={fullName}
-                      onChange={(event) => setFullName(event.target.value)}
+                      {...registerField("fullName")}
                     />
                   </label>
                   <label className="field-label" htmlFor="auth-email">
@@ -162,8 +165,7 @@ export default function AuthPage({ mode }) {
                       maxLength={254}
                       required
                       type="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
+                      {...registerField("email")}
                     />
                   </label>
                   <label className="field-label" htmlFor="auth-phone">
@@ -175,8 +177,7 @@ export default function AuthPage({ mode }) {
                       maxLength={40}
                       required
                       type="tel"
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
+                      {...registerField("phone")}
                     />
                   </label>
                 </>
@@ -191,8 +192,7 @@ export default function AuthPage({ mode }) {
                     placeholder="Email or username"
                     required
                     type="text"
-                    value={identifier}
-                    onChange={(event) => setIdentifier(event.target.value)}
+                    {...registerField("identifier")}
                   />
                 </label>
               )}
@@ -207,12 +207,8 @@ export default function AuthPage({ mode }) {
                   maxLength={isRegister ? 12 : 72}
                   minLength={isRegister ? 8 : undefined}
                   onInvalid={isRegister ? (event) => event.currentTarget.setCustomValidity(REGISTRATION_PASSWORD_POLICY_MESSAGE) : undefined}
-                  onChange={(event) => {
-                    event.currentTarget.setCustomValidity("");
-                    setPassword(event.target.value);
-                  }}
                   required
-                  value={password}
+                  {...registerField("password")}
                 />
                 {!isRegister && (
                   <div className="mt-2 flex justify-end">
@@ -233,12 +229,8 @@ export default function AuthPage({ mode }) {
                       maxLength={12}
                       minLength={8}
                       onInvalid={(event) => event.currentTarget.setCustomValidity(REGISTRATION_PASSWORD_POLICY_MESSAGE)}
-                      onChange={(event) => {
-                        event.currentTarget.setCustomValidity("");
-                        setConfirmPassword(event.target.value);
-                      }}
                       required
-                      value={confirmPassword}
+                      {...registerField("confirmPassword")}
                     />
                   </label>
                   <p className="text-xs leading-5 text-slate-500">{REGISTRATION_PASSWORD_POLICY_MESSAGE}</p>

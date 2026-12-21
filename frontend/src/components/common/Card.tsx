@@ -1,4 +1,17 @@
+import type { ElementType, HTMLAttributes, ReactNode } from "react";
 import Icon from "../Icon";
+
+interface CardProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
+  as?: ElementType;
+  title?: ReactNode;
+  description?: ReactNode;
+  icon?: string;
+  actions?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+  headerClassName?: string;
+  bodyClassName?: string;
+}
 
 export default function Card({
   as: Tag = "section",
@@ -11,7 +24,7 @@ export default function Card({
   headerClassName = "",
   bodyClassName = "p-5 sm:p-6",
   ...props
-}) {
+}: CardProps) {
   const hasHeader = title || actions;
 
   return (

@@ -41,8 +41,8 @@ function calendarRange(anchor, view) {
   return { start, end };
 }
 
-function calendarDays(range, view) {
-  const count = view === "day" ? 1 : view === "week" ? 7 : Math.round((startOfDay(range.end) - range.start) / DAY_MS) + 1;
+function calendarDays(range: { start: Date; end: Date }, view: string) {
+  const count = view === "day" ? 1 : view === "week" ? 7 : Math.round((startOfDay(range.end).getTime() - range.start.getTime()) / DAY_MS) + 1;
   return Array.from({ length: count }, (_, index) => {
     const date = new Date(range.start);
     date.setDate(date.getDate() + index);

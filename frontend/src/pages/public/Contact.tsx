@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import Alert from "../../components/common/Alert";
 import Icon from "../../components/Icon";
 import InputField from "../../components/common/InputField";
@@ -11,22 +13,40 @@ const contactItems = [
   { icon: "pin", label: "Location", value: "Addis Ababa, Ethiopia", href: "https://maps.google.com/?q=Addis+Ababa%2C+Ethiopia" }
 ];
 
+const contactSchema = z.object({
+  name: z.string().trim().min(1, "Enter your full name."),
+  email: z.email("Enter a valid email address."),
+  phone: z.string().trim().min(7, "Enter a valid phone number."),
+  subject: z.string().trim().min(1, "Enter a subject."),
+  message: z.string().trim().min(10, "Enter a message of at least 10 characters.")
+});
+
+interface ContactValues {
+  name: string;
+  email: string;
+  phone: string;
+  subject: string;
+  message: string;
+}
+
 export default function Contact() {
   const [notice, setNotice] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    if (!form.reportValidity()) return;
+  const { register, handleSubmit, reset } = useForm<ContactValues>({ defaultValues: { name: "", email: "", phone: "", subject: "", message: "" } });
 
-    const values = Object.fromEntries(new FormData(form));
+  async function submit(values: ContactValues) {
+    const parsed = contactSchema.safeParse(values);
+    if (!parsed.success) {
+      setNotice({ type: "error", message: parsed.error.issues[0]?.message || "Check your form values." });
+      return;
+    }
     setNotice(null);
     setSubmitting(true);
     try {
-      const response = await api.post("/contact", values);
+      const response = await api.post("/contact", parsed.data);
       setNotice({ type: "success", message: response.data.message });
-      form.reset();
+      reset();
     } catch (error) {
       setNotice({ type: "error", message: getApiError(error) });
     } finally {
@@ -55,7 +75,7 @@ export default function Contact() {
             ))}
           </div>
         </div>
-        <form className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8" onSubmit={handleSubmit}>
+        <form className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8" onSubmit={handleSubmit(submit)}>
           <h2 className="text-xl font-bold tracking-tight text-slate-900">Send a message</h2>
           <p className="mt-2 text-sm text-slate-600">Required fields are marked with an asterisk.</p>
           {notice && (
@@ -64,11 +84,11 @@ export default function Contact() {
             </div>
           )}
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <InputField autoComplete="name" id="contact-name" label="Full name" maxLength="120" name="name" placeholder="Your full name" required />
-            <InputField autoComplete="email" id="contact-email" label="Email address" maxLength="254" name="email" placeholder="you@example.com" required type="email" />
-            <InputField autoComplete="tel" id="contact-phone" label="Phone number" maxLength="30" name="phone" placeholder="Your phone number" required type="tel" />
-            <InputField id="contact-subject" label="Subject" maxLength="160" name="subject" placeholder="How can we help?" required />
-            <TextAreaField className="sm:col-span-2" id="contact-message" label="Message" maxLength="5000" minLength="10" name="message" placeholder="Write your message..." required rows="5" />
+            <InputField autoComplete="name" id="contact-name" label="Full name" maxLength={120} {...register("name")} placeholder="Your full name" required />
+            <InputField autoComplete="email" id="contact-email" label="Email address" maxLength={254} {...register("email")} placeholder="you@example.com" required type="email" />
+            <InputField autoComplete="tel" id="contact-phone" label="Phone number" maxLength={30} {...register("phone")} placeholder="Your phone number" required type="tel" />
+            <InputField id="contact-subject" label="Subject" maxLength={160} {...register("subject")} placeholder="How can we help?" required />
+            <TextAreaField className="sm:col-span-2" id="contact-message" label="Message" maxLength={5000} minLength={10} {...register("message")} placeholder="Write your message..." required rows={5} />
           </div>
           <button className="primary-button mt-5 w-full sm:w-auto" disabled={submitting} type="submit">
             {submitting && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}

@@ -1,23 +1,25 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Link } from "react-router-dom";
 import Alert from "../components/common/Alert";
 import { api, getApiError } from "../services/api.ts";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const forgotSchema = z.object({ email: z.email("Enter a valid email address.").max(254) });
 const GENERIC_SUCCESS_MESSAGE = "If the account exists, reset instructions will be emailed when delivery is available. If no email arrives, contact your system administrator.";
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
+  const { register, handleSubmit } = useForm<{ email: string }>({ defaultValues: { email: "" } });
   const [notice, setNotice] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  async function submit(event) {
-    event.preventDefault();
-    const normalizedEmail = email.trim();
-    if (normalizedEmail.length > 254 || !EMAIL_PATTERN.test(normalizedEmail)) {
-      setNotice({ type: "error", message: "Enter a valid email address." });
+  async function submit(values: { email: string }) {
+    const result = forgotSchema.safeParse(values);
+    if (!result.success) {
+      setNotice({ type: "error", message: result.error.issues[0]?.message || "Enter a valid email address." });
       return;
     }
+    const normalizedEmail = values.email.trim();
 
     setSubmitting(true);
     setNotice(null);
@@ -45,7 +47,7 @@ export default function ForgotPasswordPage() {
 
         {notice && <div className="mt-5"><Alert variant={notice.type}>{notice.message}</Alert></div>}
 
-        <form className="mt-6 space-y-4" noValidate onSubmit={submit}>
+        <form className="mt-6 space-y-4" noValidate onSubmit={handleSubmit(submit)}>
           <label className="field-label" htmlFor="forgot-password-email">
             Email address
             <input
@@ -53,13 +55,9 @@ export default function ForgotPasswordPage() {
               autoComplete="email"
               className="form-input"
               maxLength={254}
-              onChange={(event) => {
-                setEmail(event.target.value);
-                if (notice?.type === "error") setNotice(null);
-              }}
               required
               type="email"
-              value={email}
+              {...register("email")}
             />
           </label>
           <button className="primary-button w-full" disabled={submitting} type="submit">

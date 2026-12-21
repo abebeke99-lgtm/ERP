@@ -103,7 +103,12 @@ export default function FinancialReportsPage({ title, description, report: initi
         setUnclassifiedAccounts([]);
         return;
       }
-      const params = {
+      const params: {
+        startDate?: string;
+        endDate?: string;
+        currency?: string;
+        asOfDate?: string;
+      } = {
         startDate: startDate || undefined,
         endDate: endDate || undefined,
         currency: currency || undefined
@@ -245,7 +250,7 @@ export default function FinancialReportsPage({ title, description, report: initi
       {totals.length > 0 && <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{totals.map((item) => (
         <div className="surface-card p-4 text-sm" key={item.currency}>
           <strong>{item.currency}</strong>
-          <div className="mt-2 grid grid-cols-2 gap-1">{Object.entries(item).filter(([key]) => key !== "currency").map(([key, value]) => <span className="contents" key={key}><span className="capitalize text-slate-500">{key.replace(/([A-Z])/g, " $1")}</span><span className="text-right font-medium">{value}</span></span>)}</div>
+          <div className="mt-2 grid grid-cols-2 gap-1">{Object.entries(item).filter(([key]) => key !== "currency").map(([key, value]) => <span className="contents" key={key}><span className="capitalize text-slate-500">{key.replace(/([A-Z])/g, " $1")}</span><span className="text-right font-medium">{String(value)}</span></span>)}</div>
         </div>
       ))}</div>}
       <div className="surface-card mt-5 overflow-x-auto">

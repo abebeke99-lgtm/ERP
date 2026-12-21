@@ -1,4 +1,14 @@
+import type { InputHTMLAttributes } from "react";
 import PasswordInput from "./PasswordInput";
+
+interface InputFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
+  id: string;
+  label: string;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  className?: string;
+}
 
 export default function InputField({
   id,
@@ -8,7 +18,7 @@ export default function InputField({
   error,
   className = "",
   ...inputProps
-}) {
+}: InputFieldProps) {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const inputClassName = `form-input ${error ? "border-red-400 focus:border-red-500 focus:ring-red-50" : ""}`.trim();

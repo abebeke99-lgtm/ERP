@@ -14,6 +14,7 @@ import TaskForm from "../components/tasks/TaskForm";
 import TaskTable from "../components/tasks/TaskTable";
 import { useAuth } from "../context/AuthContext";
 import { getApiError } from "../services/api.ts";
+import type { TaskListParams } from "../services/taskService.ts";
 import {
   createTask,
   deleteTask,
@@ -103,8 +104,8 @@ export default function TaskManagementPage({ page }) {
         priority: priority || undefined,
         due: dueFilter || undefined,
         view,
-        sortBy,
-        sortOrder
+        sortBy: sortBy as TaskListParams["sortBy"],
+        sortOrder: sortOrder as TaskListParams["sortOrder"]
       }),
       getTaskSummary({ view })
     ]).then(([taskResult, taskSummary]) => {
@@ -318,7 +319,7 @@ export default function TaskManagementPage({ page }) {
         )}
       </section>
 
-      {taskForm && <TaskForm user={user} canAssign={canAssign} task={taskForm.task} onClose={() => setTaskForm(null)} onSave={saveTask} />}
+      {taskForm && <TaskForm user={user} canAssign={canAssign} task={taskForm.task} initialStart={new Date()} onClose={() => setTaskForm(null)} onSave={saveTask} />}
       {selectedTask && (
         <TaskDetails
           task={selectedTask}

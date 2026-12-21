@@ -72,7 +72,7 @@ export default function WorkspacePage() {
         title={page.label}
       />
       {page.workflow && <WorkflowPreview steps={page.workflow} />}
-      <ErpModulePage title={page.label} description={page.description} />
+      <ErpModulePage title={page.label} description={page.description} moduleSlug={page.moduleSlug} />
     </div>
   );
 }

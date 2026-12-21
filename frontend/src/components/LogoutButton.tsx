@@ -29,7 +29,7 @@ export default function LogoutButton({ className = "", children }) {
       disabled={pending}
       onClick={handleLogout}
     >
-      {pending ? "Signing out…" : children || "Sign out"}
+      {pending ? "Signing out..." : children || "Sign out"}
     </button>
   );
 }

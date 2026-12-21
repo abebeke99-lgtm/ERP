@@ -1,15 +1,28 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ChangeEvent, type ReactNode } from "react";
+
+export interface DataTableColumn<T extends Record<string, unknown> = Record<string, unknown>> {
+  key: string;
+  label: ReactNode;
+}
+
+interface DataTableProps<T extends Record<string, unknown>> {
+  columns: DataTableColumn<T>[];
+  rows: T[];
+  emptyMessage?: string;
+  pageSize?: number;
+  searchable?: boolean;
+}
 import Pagination from "./common/Pagination";
 import SearchBar from "./common/SearchBar";
 import EmptyState from "./common/EmptyState";
 
-export default function DataTable({
+export default function DataTable<T extends Record<string, unknown>>({
   columns,
   rows,
   emptyMessage = "No records to display.",
   pageSize = 10,
   searchable = true
-}) {
+}: DataTableProps<T>) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const filteredRows = useMemo(() => {
@@ -34,9 +47,10 @@ export default function DataTable({
     <div className="space-y-4">
       {searchable && (
         <SearchBar
+          id="table-search"
           className="max-w-sm"
           label="Search table records"
-          onChange={(event) => {
+          onChange={(event: ChangeEvent<HTMLInputElement>) => {
             setQuery(event.target.value);
             setPage(1);
           }}
@@ -57,10 +71,10 @@ export default function DataTable({
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
                 {pageRows.map((row) => (
-                  <tr key={row.id} className="transition-colors hover:bg-brand-50/40">
+                  <tr key={String(row.id ?? JSON.stringify(row))} className="transition-colors hover:bg-brand-50/40">
                     {columns.map((column) => (
                       <td key={column.key} className="table-td">
-                        {row[column.key]}
+                        {row[column.key] as ReactNode}
                       </td>
                     ))}
                   </tr>

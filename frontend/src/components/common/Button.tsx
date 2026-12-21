@@ -1,5 +1,20 @@
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../Icon";
+
+interface CommonButtonProps {
+  children: ReactNode;
+  variant?: "primary" | "secondary" | "ghost" | "danger" | "success";
+  size?: "sm" | "md";
+  className?: string;
+  withArrow?: boolean;
+}
+
+type ButtonProps = CommonButtonProps & {
+  to?: string;
+  href?: string;
+  [key: string]: unknown;
+};
 
 const variants = {
   primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus-visible:ring-brand-500",
@@ -23,7 +38,7 @@ export default function Button({
   className = "",
   withArrow = false,
   ...props
-}) {
+}: ButtonProps) {
   const classes = `inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${sizes[size] || sizes.md} ${variants[variant] || variants.primary} ${className}`.trim();
   const content = <>{children}{withArrow && <Icon name="arrow" className="h-[18px] w-[18px]" />}</>;
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import Button from "./Button";
 import Icon from "../Icon";
+import { useTheme } from "../../hooks/useTheme";
 
 const navigation = [
   { label: "Home", to: "/" },
@@ -13,6 +14,7 @@ const navigation = [
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -31,6 +33,14 @@ export default function Header() {
           <span className="text-lg font-extrabold tracking-tight">Smart<span className="bg-gradient-to-r from-brand-500 to-brand-700 bg-clip-text text-transparent">ERP</span></span>
         </Link>
 
+        <button
+          type="button"
+          aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          className="mr-2 grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white/70 text-slate-800 transition hover:bg-white"
+          onClick={toggleTheme}
+        >
+          <Icon name={theme === "dark" ? "spark" : "clock"} className="h-5 w-5" />
+        </button>
         <button
           aria-controls="main-navigation"
           aria-expanded={menuOpen}

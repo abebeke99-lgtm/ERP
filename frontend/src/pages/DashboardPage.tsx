@@ -71,17 +71,17 @@ function ServiceHealth() {
     return () => { active = false; };
   }, []);
 
-  let label = "Checking API…";
+  let label = "Checking API...";
   let tone = "neutral";
   if (!health.loading) {
     if (health.data?.status === "ready" && health.data?.database === "connected") {
-      label = "API ready · database connected";
+      label = "API ready - database connected";
       tone = "success";
     } else if (health.data?.status === "ready" && health.data?.database === "local") {
       label = "Local demo API ready";
       tone = "success";
     } else if (health.data?.database === "disconnected") {
-      label = "API reached · database disconnected";
+      label = "API reached - database disconnected";
       tone = "warning";
     } else {
       label = "API unavailable";
@@ -148,8 +148,8 @@ function RecentTransactions({ items }) {
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-slate-800">{item.customer?.name || item.invoice?.customer?.name || item.supplier?.name || item.paymentNumber || item.orderNumber}</p>
                 <p className="mt-1 text-xs text-slate-500">
-                  {item.paymentNumber || item.orderNumber} · {new Date(item.receivedAt || item.orderedAt).toLocaleDateString()}
-                  {item.status && ` · ${item.status}`}
+                  {item.paymentNumber || item.orderNumber} - {new Date(item.receivedAt || item.orderedAt).toLocaleDateString()}
+                  {item.status && ` - ${item.status}`}
                 </p>
               </div>
               {item.amount != null && <span className="shrink-0 text-sm font-semibold text-slate-900">{item.currency} {item.amount}</span>}
@@ -171,7 +171,7 @@ export default function DashboardPage() {
     error: dashboardError,
     refetch: refetchDashboard
   } = useQuery({
-    queryKey: ["erp", "dashboard", user?.id, user?.role?.slug],
+    queryKey: ["erp", "dashboard", user?.id, typeof user?.role === "string" ? user.role : user?.role?.slug],
     queryFn: async () => {
       if (!isLocalDemoMode) return (await api.get("/erp/dashboard/dashboard")).data;
       const { data } = await api.get("/dashboard");
@@ -240,7 +240,7 @@ export default function DashboardPage() {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {dashboardLoading
               ? dashboardMetrics.slice(0, 4).map(([, label]) => <ModuleCard key={label} label={label} value={null} loading />)
-              : liveMetrics.map(([key, label]) => <ModuleCard key={key} label={label} value={dashboardData.cards[key]} />)}
+              : liveMetrics.map(([key, label]) => <ModuleCard key={key} label={label} value={dashboardData.cards[key]} loading={dashboardLoading} />)}
           </div>
         </section>
       )}

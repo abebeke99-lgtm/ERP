@@ -48,6 +48,7 @@ export interface AdminRole {
   slug: string;
   description: string | null;
   isSystem: boolean;
+  isActive: boolean;
   userCount: number;
   permissions: AdminPermission[];
 }
@@ -127,6 +128,35 @@ export async function updateAdminPermission(id: string, permission: Record<strin
 
 export async function deleteAdminPermission(id: string): Promise<void> {
   await api.delete(`/admin/permissions/${id}`);
+}
+
+export interface AdminAuditLog {
+  id: string;
+  _id: string;
+  actorRole: string;
+  action: string;
+  resource: string;
+  resourceId: string | null;
+  requestId: string | null;
+  changes: unknown;
+  metadata: unknown;
+  occurredAt: string;
+  actor: { id: string; _id: string; name: string; email: string; username: string | null; role?: { name: string; slug: string } | null } | null;
+}
+
+export async function listAdminAuditLogs(params: AdminListParams & { resource?: string; action?: string; actorId?: string; actorRole?: string } = {}): Promise<PageResult<AdminAuditLog, "logs">> {
+  const { data } = await api.get<PageResult<AdminAuditLog, "logs">>("/admin/audit-logs", { params });
+  return data;
+}
+
+export async function listAdminRoleHistory(id: string): Promise<AdminAuditLog[]> {
+  const { data } = await api.get<{ history: AdminAuditLog[] }>(`/admin/roles/${id}/history`);
+  return data.history;
+}
+
+export async function listAdminUserHistory(id: string): Promise<AdminAuditLog[]> {
+  const { data } = await api.get<{ history: AdminAuditLog[] }>(`/admin/users/${id}/history`);
+  return data.history;
 }
 
 export async function listAdminDepartments(params: AdminListParams = {}): Promise<PageResult<AdminDepartment, "departments">> {

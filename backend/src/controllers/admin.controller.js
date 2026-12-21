@@ -9,6 +9,12 @@ const RESERVED_ROLE_SLUGS = new Set([
   "sales", "sales_officer", "employee", "about", "contact", "login", "register",
   "dashboard", "unauthorized", "api"
 ]);
+async function resolveAssignableRole(id) {
+  const role = await resolveRole(id);
+  if (role.isActive === false) throw httpError(409, "An inactive role cannot be assigned to users.");
+  return role;
+}
+
 const USER_INCLUDE = {
   role: { select: { id: true, name: true, slug: true } },
   department: { select: { id: true, name: true, code: true } }
@@ -101,6 +107,7 @@ function presentRole(role) {
     slug: role.slug,
     description: role.description,
     isSystem: role.isSystem,
+    isActive: role.isActive ?? true,
     permissions: role.permissions.map((entry) => presentPermission(entry.permission))
   };
 }
@@ -251,7 +258,7 @@ async function createUser(req, res, next) {
     if (!isValidPassword(body.password)) {
       throw httpError(400, PASSWORD_POLICY_MESSAGE);
     }
-    const role = await resolveRole(body.role);
+    const role = await resolveAssignableRole(body.role);
     const department = body.department ? await resolveDepartment(body.department) : null;
     const status = body.status || "active";
     if (!USER_STATUSES.includes(status)) throw httpError(400, "User status must be active, invited, or suspended.");
@@ -284,8 +291,12 @@ async function updateUser(req, res, next) {
     if (!Object.keys(body).length) throw httpError(400, "At least one user field is required.");
     const user = await prisma.user.findUnique({ where: { id }, include: USER_INCLUDE });
     if (!user) return res.status(404).json({ error: "User not found." });
-    if ((req.user.id || req.user._id) === id && Object.hasOwn(body, "role") && body.role !== user.roleId) {
+    const isSelf = (req.user.id || req.user._id) === id;
+    if (isSelf && Object.hasOwn(body, "role") && body.role !== user.roleId) {
       throw httpError(403, "You cannot change your own role.");
+    }
+    if (isSelf && Object.hasOwn(body, "status") && body.status !== "active") {
+      throw httpError(403, "You cannot suspend or deactivate your own account.");
     }
     const updates = {};
     if (Object.hasOwn(body, "username")) {
@@ -300,7 +311,7 @@ async function updateUser(req, res, next) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw httpError(400, "Enter a valid email address.");
       updates.email = email;
     }
-    if (Object.hasOwn(body, "role")) updates.roleId = (await resolveRole(body.role)).id;
+    if (Object.hasOwn(body, "role")) updates.roleId = (await resolveAssignableRole(body.role)).id;
     if (Object.hasOwn(body, "department")) {
       const department = await resolveDepartment(body.department);
       updates.departmentId = department?.id || null;
@@ -402,7 +413,7 @@ async function listRoles(_req, res, next) {
 
 async function createRole(req, res, next) {
   try {
-    const body = requestBody(req.body, ["name", "slug", "description", "permissions"]);
+    const body = requestBody(req.body, ["name", "slug", "description", "permissions", "isActive"]);
     const name = requiredText(body.name, "Role name", 80);
     const slug = requiredText(body.slug, "Role slug", 40).toLowerCase();
     if (!/^[a-z][a-z0-9_]{1,39}$/.test(slug)) {
@@ -410,9 +421,12 @@ async function createRole(req, res, next) {
     }
     if (RESERVED_ROLE_SLUGS.has(slug)) throw httpError(409, "That role slug is reserved by an application route.");
     const description = body.description === undefined ? "" : optionalText(body.description, "Description", 300);
+    if (body.isActive !== undefined && typeof body.isActive !== "boolean") {
+      throw httpError(400, "isActive must be true or false.");
+    }
     const permissionIds = body.permissions === undefined ? [] : await resolvePermissions(body.permissions);
     const role = await prisma.$transaction(async (tx) => {
-      const created = await tx.role.create({ data: { name, slug, description, isSystem: false } });
+      const created = await tx.role.create({ data: { name, slug, description, isSystem: false, isActive: body.isActive ?? true } });
       if (permissionIds.length) {
         await tx.rolePermission.createMany({
           data: permissionIds.map((permissionId) => ({ roleId: created.id, permissionId }))
@@ -439,7 +453,7 @@ async function createRole(req, res, next) {
 async function updateRole(req, res, next) {
   try {
     const id = objectId(req.params.id, "Role ID");
-    const body = requestBody(req.body, ["name", "description", "permissions"]);
+    const body = requestBody(req.body, ["name", "description", "permissions", "isActive"]);
     if (!Object.keys(body).length) throw httpError(400, "At least one role field is required.");
     const existing = await resolveRole(id);
     if (existing.id === (req.user.roleId || req.user.role?.id)
@@ -448,6 +462,13 @@ async function updateRole(req, res, next) {
     }
     const updates = {};
     if (Object.hasOwn(body, "name")) updates.name = requiredText(body.name, "Role name", 80);
+    if (Object.hasOwn(body, "isActive")) {
+      if (typeof body.isActive !== "boolean") throw httpError(400, "isActive must be true or false.");
+      if (existing.isSystem && existing.slug === "administrator" && body.isActive === false) {
+        throw httpError(403, "The Administrator system role cannot be deactivated.");
+      }
+      updates.isActive = body.isActive;
+    }
     if (Object.hasOwn(body, "description")) updates.description = optionalText(body.description, "Description", 300);
     const permissionIds = Object.hasOwn(body, "permissions") ? await resolvePermissions(body.permissions) : null;
     const role = await prisma.$transaction(async (tx) => {
@@ -497,6 +518,83 @@ async function deleteRole(req, res, next) {
     return res.status(204).end();
   } catch (error) {
     return writeConflict(error, next);
+  }
+}
+
+async function listRoleHistory(req, res, next) {
+  try {
+    const role = await resolveRole(req.params.id);
+    const entries = await prisma.auditLog.findMany({
+      where: { resource: "admin_role", resourceId: role.id },
+      include: { actor: { select: { id: true, firstName: true, lastName: true, username: true, email: true } } },
+      orderBy: { occurredAt: "desc" },
+      take: 100
+    });
+    return res.json({ history: entries });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function listUserHistory(req, res, next) {
+  try {
+    const userId = objectId(req.params.id, "User ID");
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+    if (!user) return res.status(404).json({ error: "User not found." });
+    const entries = await prisma.auditLog.findMany({
+      where: { resource: "admin_user", resourceId: userId },
+      include: { actor: { select: { id: true, firstName: true, lastName: true, username: true, email: true } } },
+      orderBy: { occurredAt: "desc" },
+      take: 100
+    });
+    return res.json({ history: entries });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function listAuditLogs(req, res, next) {
+  try {
+    const page = positiveInteger(req.query.page, 1, Number.MAX_SAFE_INTEGER);
+    const limit = positiveInteger(req.query.limit, 20, 100);
+    const AND = [];
+    if (req.query.resource !== undefined) AND.push({ resource: requiredText(req.query.resource, "Resource", 80) });
+    if (req.query.action !== undefined) AND.push({ action: requiredText(req.query.action, "Action", 120) });
+    if (req.query.actorId !== undefined) AND.push({ actorId: objectId(req.query.actorId, "Actor ID") });
+    if (req.query.actorRole !== undefined) AND.push({ actorRole: requiredText(req.query.actorRole, "Actor role", 80) });
+    if (req.query.q !== undefined) {
+      if (typeof req.query.q !== "string" || req.query.q.length > 100) throw httpError(400, "Search text must be at most 100 characters.");
+      const term = req.query.q.trim();
+      if (term) {
+        AND.push({ OR: [
+          { action: { contains: term, mode: "insensitive" } },
+          { resource: { contains: term, mode: "insensitive" } },
+          { actorRole: { contains: term, mode: "insensitive" } },
+          { resourceId: { contains: term, mode: "insensitive" } }
+        ] });
+      }
+    }
+    const where = AND.length ? { AND } : {};
+    const [logs, total] = await Promise.all([
+      prisma.auditLog.findMany({
+        where,
+        include: { actor: { select: { id: true, firstName: true, lastName: true, username: true, email: true, role: { select: { name: true, slug: true } } } } },
+        orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+        skip: (page - 1) * limit,
+        take: limit
+      }),
+      prisma.auditLog.count({ where })
+    ]);
+    return res.json({
+      logs: logs.map((log) => ({
+        ...log,
+        _id: log.id,
+        actor: log.actor ? { ...log.actor, _id: log.actor.id, name: [log.actor.firstName, log.actor.lastName].filter(Boolean).join(" ") || log.actor.username || log.actor.email } : null
+      })),
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+    });
+  } catch (error) {
+    return next(error);
   }
 }
 
@@ -764,9 +862,12 @@ module.exports = {
   deleteDepartment,
   deletePermission,
   deleteRole,
+  listAuditLogs,
   listDepartments,
   listPermissions,
+  listRoleHistory,
   listRoles,
+  listUserHistory,
   listUsers,
   resetUserPassword,
   updateDepartment,

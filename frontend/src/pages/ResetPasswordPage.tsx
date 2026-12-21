@@ -1,31 +1,41 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Link, useSearchParams } from "react-router-dom";
 import Alert from "../components/common/Alert";
 import PasswordInput from "../components/common/PasswordInput";
 import { api, getApiError } from "../services/api.ts";
 import { isValidPassword, PASSWORD_POLICY_MESSAGE } from "../services/passwordPolicy.js";
 
+const resetSchema = z.object({
+  newPassword: z.string().min(6, "Enter a valid new password."),
+  confirmPassword: z.string().min(1, "Confirm your new password.")
+}).refine((values) => values.newPassword === values.confirmPassword, { message: "Passwords do not match.", path: ["confirmPassword"] });
+
 export default function ResetPasswordPage() {
   const [params] = useSearchParams();
   const token = params.get("token") || "";
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const { register, handleSubmit, reset } = useForm<{ newPassword: string; confirmPassword: string }>({ defaultValues: { newPassword: "", confirmPassword: "" } });
   const [notice, setNotice] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [complete, setComplete] = useState(false);
   const [showNewLink, setShowNewLink] = useState(false);
 
-  async function submit(event) {
-    event.preventDefault();
+  async function submit(values: { newPassword: string; confirmPassword: string }) {
     if (!token) {
       setNotice({ type: "error", message: "This password reset link is incomplete. Request a new reset link." });
       return;
     }
-    if (!isValidPassword(newPassword)) {
+    const parsed = resetSchema.safeParse(values);
+    if (!parsed.success) {
+      setNotice({ type: "error", message: parsed.error.issues[0]?.message || "Check your password values." });
+      return;
+    }
+    if (!isValidPassword(parsed.data.newPassword)) {
       setNotice({ type: "error", message: PASSWORD_POLICY_MESSAGE });
       return;
     }
-    if (newPassword !== confirmPassword) {
+    if (parsed.data.newPassword !== parsed.data.confirmPassword) {
       setNotice({ type: "error", message: "Passwords do not match." });
       return;
     }
@@ -33,10 +43,9 @@ export default function ResetPasswordPage() {
     setSubmitting(true);
     setNotice(null);
     try {
-      const { data } = await api.post("/auth/reset-password", { token, newPassword });
+      const { data } = await api.post("/auth/reset-password", { token, newPassword: parsed.data.newPassword });
       setNotice({ type: "success", message: data.message });
-      setNewPassword("");
-      setConfirmPassword("");
+      reset();
       setComplete(true);
     } catch (error) {
       setNotice({ type: "error", message: getApiError(error) });
@@ -64,7 +73,7 @@ export default function ResetPasswordPage() {
         {notice && <div className="mt-5"><Alert variant={notice.type}>{notice.message}</Alert></div>}
 
         {token && !complete && (
-          <form className="mt-6 space-y-4" onSubmit={submit}>
+          <form className="mt-6 space-y-4" onSubmit={handleSubmit(submit)}>
             <label className="field-label" htmlFor="reset-password">
               New password
               <PasswordInput
@@ -74,11 +83,7 @@ export default function ResetPasswordPage() {
                 minLength={6}
                 maxLength={12}
                 onInvalid={(event) => event.currentTarget.setCustomValidity(PASSWORD_POLICY_MESSAGE)}
-                value={newPassword}
-                onChange={(event) => {
-                  event.currentTarget.setCustomValidity("");
-                  setNewPassword(event.target.value);
-                }}
+                {...register("newPassword")}
               />
             </label>
             <label className="field-label" htmlFor="reset-confirm">
@@ -90,11 +95,7 @@ export default function ResetPasswordPage() {
                 minLength={6}
                 maxLength={12}
                 onInvalid={(event) => event.currentTarget.setCustomValidity(PASSWORD_POLICY_MESSAGE)}
-                value={confirmPassword}
-                onChange={(event) => {
-                  event.currentTarget.setCustomValidity("");
-                  setConfirmPassword(event.target.value);
-                }}
+                {...register("confirmPassword")}
               />
             </label>
             <button className="primary-button w-full" disabled={submitting} type="submit">

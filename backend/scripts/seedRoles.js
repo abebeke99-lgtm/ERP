@@ -82,6 +82,34 @@ async function seedRoles(prisma) {
         skipDuplicates: true
       });
 
+      const adminResources = ["admin_users", "admin_roles", "admin_permissions", "admin_departments", "admin_audit_logs"];
+      const adminActions = ["read", "create", "update", "delete", "manage"];
+      const adminPermissionRows = [];
+      for (const resource of adminResources) {
+        for (const action of adminActions) {
+          if (resource === "admin_audit_logs" && !["read", "manage"].includes(action)) continue;
+          adminPermissionRows.push({
+            resource,
+            action,
+            description: `${resource.replaceAll("_", " ")} ${action} access.`
+          });
+        }
+      }
+      await tx.permission.createMany({ data: adminPermissionRows, skipDuplicates: true });
+      const adminPermissions = await tx.permission.findMany({
+        where: { resource: { in: adminResources } },
+        select: { id: true }
+      });
+      const adminRole = typeof tx.role.findUnique === "function"
+        ? await tx.role.findUnique({ where: { slug: "administrator" }, select: { id: true } })
+        : null;
+      if (adminRole) {
+        await tx.rolePermission.createMany({
+          data: adminPermissions.map(({ id }) => ({ roleId: adminRole.id, permissionId: id })),
+          skipDuplicates: true
+        });
+      }
+
       const leavePermissions = {};
       for (const action of ["read", "create", "update", "cancel", "approve"]) {
         leavePermissions[action] = await tx.permission.upsert({

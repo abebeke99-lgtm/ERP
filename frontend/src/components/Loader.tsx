@@ -1,4 +1,4 @@
-export default function Loader({ label = "Loading…", centered = false, className = "" }) {
+export default function Loader({ label = "Loading...", centered = false, className = "" }) {
   return (
     <div
       className={`flex items-center gap-3 py-8 text-sm text-slate-500 ${centered ? "justify-center" : ""} ${className}`.trim()}

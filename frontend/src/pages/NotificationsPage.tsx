@@ -91,7 +91,7 @@ export default function NotificationsPage({ page }) {
             </div>
             {unreadCount > 0 && <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">{unreadCount} new</span>}
           </div>
-          <NotificationList notifications={notifications} onRead={markRead} onOpen={openNotification} />
+          <NotificationList notifications={notifications} onRead={markRead} onOpen={openNotification} emptyMessage="You have no notifications." />
           <Pagination
             className="mt-4 border-t border-slate-100 pt-4"
             currentPage={pagination.page}

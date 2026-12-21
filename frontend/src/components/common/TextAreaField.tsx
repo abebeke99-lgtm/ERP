@@ -1,3 +1,14 @@
+import type { TextareaHTMLAttributes } from "react";
+
+interface TextAreaFieldProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  id: string;
+  label: string;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  className?: string;
+}
+
 export default function TextAreaField({
   id,
   label,
@@ -6,7 +17,7 @@ export default function TextAreaField({
   error,
   className = "",
   ...textareaProps
-}) {
+}: TextAreaFieldProps) {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
 

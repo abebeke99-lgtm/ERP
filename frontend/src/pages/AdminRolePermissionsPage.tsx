@@ -11,8 +11,8 @@ import { listAdminPermissions, listAdminRoles, updateAdminRole } from "../servic
 
 const ACTIONS = ["read", "create", "update", "delete", "approve", "export", "manage"];
 
-function groupByResource(permissions: any[]) {
-  const map = new Map<string, any[]>();
+type Perm = { id?: string; _id?: string; resource: string; action: string }; type Role = { id: string; name: string; isSystem?: boolean; userCount?: number; permissions?: Perm[] }; function groupByResource(permissions: Perm[]) {
+  const map = new Map<string, Perm[]>();
   for (const p of permissions) {
     const key = p.resource || "other";
     if (!map.has(key)) map.set(key, []);
@@ -21,9 +21,9 @@ function groupByResource(permissions: any[]) {
   return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
 }
 
-export default function AdminRolePermissionsPage({ page }: { page: any }) {
-  const [roles, setRoles] = useState<any[]>([]);
-  const [permissions, setPermissions] = useState<any[]>([]);
+export default function AdminRolePermissionsPage({ page }: { page: { label: string } }) {
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [permissions, setPermissions] = useState<Perm[]>([]);
   const [roleId, setRoleId] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,7 +41,7 @@ export default function AdminRolePermissionsPage({ page }: { page: any }) {
         setRoles(r);
         setPermissions(p);
         const first = r[0];
-        if (first) { setRoleId(first.id); setSelected((first.permissions || []).map((x: any) => x._id || x.id)); }
+        if (first) { setRoleId(first.id); setSelected((first.permissions || []).map((x) => x._id || x.id || "")); }
       })
       .catch((e) => { if (active) setError(getApiError(e)); })
       .finally(() => { if (active) setLoading(false); });
@@ -51,7 +51,7 @@ export default function AdminRolePermissionsPage({ page }: { page: any }) {
   const role = roles.find((r) => r.id === roleId) || null;
   useEffect(() => {
     if (!role) return;
-    setSelected((role.permissions || []).map((p: any) => p._id || p.id));
+    setSelected((role.permissions || []).map((p) => p._id || p.id || ""));
   }, [roleId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const grouped = useMemo(() => groupByResource(permissions), [permissions]);
@@ -114,9 +114,9 @@ export default function AdminRolePermissionsPage({ page }: { page: any }) {
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {grouped.map(([resource, items]) => {
-                    const byAction = new Map(items.map((p: any) => [p.action, p]));
-                    const rowIds = items.map((p: any) => p._id || p.id);
-                    const allOn = rowIds.every((id: string) => selectedSet.has(id));
+                    const byAction = new Map(items.map((p) => [p.action, p]));
+                    const rowIds = items.map((p) => p._id || p.id || "").filter(Boolean);
+                    const allOn = rowIds.length > 0 && rowIds.every((id) => selectedSet.has(id));
                     return (
                       <tr key={resource}>
                         <td className="table-td font-medium text-slate-800">{resource.replace(/_/g, " ")}</td>

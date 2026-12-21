@@ -20,7 +20,6 @@ import {
   getAdminUserSummary,
   listAdminDepartments,
   listAdminRoles,
-  listAdminUserHistory,
   listAdminUsers,
   resetAdminUserPassword,
   updateAdminUser

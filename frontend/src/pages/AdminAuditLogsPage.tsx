@@ -11,7 +11,7 @@ import Loader from "../components/Loader";
 import { getApiError } from "../services/api.ts";
 import { listAdminAuditLogs } from "../services/adminService.ts";
 
-function actorName(log: any) {
+function actorName(log: { actor?: { name?: string; firstName?: string; lastName?: string; username?: string | null; email?: string } | null; actorRole?: string }) {
   const a = log?.actor;
   if (!a) return "System";
   return a.name || [a.firstName, a.lastName].filter(Boolean).join(" ") || a.username || a.email || "Unknown";
@@ -22,8 +22,8 @@ function when(value: string) {
   return Number.isNaN(d.getTime()) ? value : d.toLocaleString();
 }
 
-export default function AdminAuditLogsPage({ page }: { page: any }) {
-  const [logs, setLogs] = useState<any[]>([]);
+export default function AdminAuditLogsPage({ page }: { page: { label: string } }) {
+  const [logs, setLogs] = useState<Array<{ id: string; occurredAt: string; action: string; resource: string; resourceId?: string | null; requestId?: string | null; actorRole?: string; actor?: { name?: string; firstName?: string; lastName?: string; username?: string | null; email?: string } | null }>>([]);
   const [pagination, setPagination] = useState({ page: 1, pages: 0, total: 0 });
   const [currentPage, setCurrentPage] = useState(1);
   const [qInput, setQInput] = useState("");

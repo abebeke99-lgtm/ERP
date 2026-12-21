@@ -214,7 +214,11 @@ async function seedUsers(targetDb = db) {
     ["Employee", "employee", "employee@smarterp.local", "Employee"]
   ];
   const sharedPassword = process.env.ERP_SEED_PASSWORD || "ChangeMe123!";
+<<<<<<< HEAD
   const adminPassword = process.env.ERP_ADMIN_SEED_PASSWORD || process.env.ERP_SEED_PASSWORD || "admin1234";
+=======
+  const adminPassword = process.env.ERP_ADMIN_SEED_PASSWORD || process.env.ERP_SEED_PASSWORD || "Admin@123";
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   if (!isValidPassword(sharedPassword) || !isValidPassword(adminPassword)) {
     throw new Error(PASSWORD_POLICY_MESSAGE);
   }
@@ -258,7 +262,11 @@ async function seedDemoAdmin(targetDb = db) {
   const email = "admin@smarterp.com";
   const legacyEmail = "admin@smarterp.local";
   const username = "admin";
+<<<<<<< HEAD
   const password = process.env.ERP_ADMIN_SEED_PASSWORD || process.env.ERP_SEED_PASSWORD || "admin1234";
+=======
+  const password = process.env.ERP_ADMIN_SEED_PASSWORD || process.env.ERP_SEED_PASSWORD || "Admin@123";
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   if (!isValidPassword(password)) throw new Error(PASSWORD_POLICY_MESSAGE);
 
   const byEmail = targetDb.prepare("SELECT id, email, username, role FROM users WHERE email = ?").get(email);

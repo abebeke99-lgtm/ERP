@@ -15,6 +15,7 @@
   }
 
   body {
+<<<<<<< HEAD
     @apply m-0 min-h-screen bg-slate-50 text-slate-900 antialiased transition-colors;
   }
 
@@ -31,6 +32,9 @@
   html.dark .border-slate-100,
   html.dark .divide-slate-100 {
     border-color: rgb(51 65 85);
+=======
+    @apply m-0 min-h-screen bg-slate-50 text-slate-900 antialiased;
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   }
 
   #root {

@@ -82,6 +82,7 @@ async function seedRoles(prisma) {
         skipDuplicates: true
       });
 
+<<<<<<< HEAD
       const adminResources = ["admin_users", "admin_roles", "admin_permissions", "admin_departments", "admin_audit_logs"];
       const adminActions = ["read", "create", "update", "delete", "manage"];
       const adminPermissionRows = [];
@@ -110,6 +111,8 @@ async function seedRoles(prisma) {
         });
       }
 
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       const leavePermissions = {};
       for (const action of ["read", "create", "update", "cancel", "approve"]) {
         leavePermissions[action] = await tx.permission.upsert({
@@ -142,8 +145,73 @@ async function seedRoles(prisma) {
 async function seed() {
   assertDatabaseConfig();
   await connectDatabase();
+<<<<<<< HEAD
   await seedRoles(prisma);
   console.log(`Ensured ${roles.length} system roles and ERP, task-management, and leave permissions.`);
+=======
+<<<<<<< HEAD
+
+  await prisma.$transaction(
+    async (tx) => {
+      for (const role of roles) {
+        await tx.role.upsert({
+          where: { slug: role.slug },
+          create: { ...role, isSystem: true },
+          update: {}
+        });
+      }
+
+      const taskManagementPermission = await tx.permission.upsert({
+        where: { resource_action: { resource: "tasks", action: "manage" } },
+        create: {
+          resource: "tasks",
+          action: "manage",
+          description: "Manage and assign tasks within the user's authorized scope."
+        },
+        update: {}
+      });
+      const managers = await tx.role.findMany({
+        where: { slug: { in: ["administrator", "hr_manager"] } },
+        select: { id: true }
+      });
+      await tx.rolePermission.createMany({
+        data: managers.map(({ id }) => ({ roleId: id, permissionId: taskManagementPermission.id })),
+        skipDuplicates: true
+      });
+
+      const leavePermissions = {};
+      for (const action of ["read", "create", "update", "cancel", "approve"]) {
+        leavePermissions[action] = await tx.permission.upsert({
+          where: { resource_action: { resource: "leave_requests", action } },
+          create: { resource: "leave_requests", action, description: `Manage leave request ${action} operations.` },
+          update: {}
+        });
+      }
+      const rolesWithLeave = await tx.role.findMany({
+        where: { slug: { in: ["administrator", "hr_manager", "employee"] } },
+        select: { id: true, slug: true }
+      });
+      const leaveAssignments = [];
+      for (const role of rolesWithLeave) {
+        const actions = role.slug === "employee"
+          ? ["read", "create", "update", "cancel"]
+          : role.slug === "hr_manager"
+            ? ["read", "update", "cancel", "approve"]
+            : ["read", "create", "update", "cancel", "approve"];
+        for (const action of actions) {
+          leaveAssignments.push({ roleId: role.id, permissionId: leavePermissions[action].id });
+        }
+      }
+      await tx.rolePermission.createMany({ data: leaveAssignments, skipDuplicates: true });
+    },
+    { timeout: 20000 }
+  );
+  console.log(`Ensured ${roles.length} system roles and scoped task-management permission.`);
+=======
+  await seedRoles(prisma);
+  console.log(`Ensured ${roles.length} system roles and ERP, task-management, and leave permissions.`);
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 }
 
 if (require.main === module) {

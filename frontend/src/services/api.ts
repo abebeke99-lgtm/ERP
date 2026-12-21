@@ -18,9 +18,17 @@ declare module "axios" {
   }
 }
 
+<<<<<<< HEAD
 const isLocalDemoMode = false;
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+=======
+const isLocalDemoMode = window.location.port === "3000";
+const api = axios.create({
+  baseURL: isLocalDemoMode
+    ? `${window.location.origin}/api`
+    : import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   headers: { "Content-Type": "application/json" },
   timeout: 10000,
   withCredentials: true

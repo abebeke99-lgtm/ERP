@@ -15,6 +15,13 @@
     "seed:roles": "node scripts/seedRoles.js",
     "seed:demo": "node scripts/seed-demo-users.js",
     "create:admin": "node scripts/create-admin.js",
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+    "configure:admin-login": "node scripts/configure-admin-login.js",
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     "configure:dev-admin": "node scripts/configure-dev-admin.js",
     "db:verify": "node scripts/verifyDatabase.js",
     "test": "node --test"

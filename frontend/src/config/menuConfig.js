@@ -18,11 +18,21 @@ function page(label, description, options = {}) {
     moduleSlug: options.moduleSlug,
     taskView: options.taskView,
     leaveAction: options.leaveAction,
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+    workflow: options.workflow
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     workflow: options.workflow,
     inventoryWorkflow: options.inventoryWorkflow,
     financialReport: options.financialReport,
     tradeWorkflow: options.tradeWorkflow,
     payrollView: options.payrollView
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   };
 }
 
@@ -187,10 +197,15 @@ export const roleMenus = Object.freeze({
       group("Roles & Permissions", [
         page("All Roles", "Manage system and custom roles.", { pageType: "adminRoles" }),
         page("Create Role", "Create a role and select its permissions.", { pageType: "adminRoles" }),
+<<<<<<< HEAD
         page("Permission Catalog", "Manage permission definitions for assignment to roles.", { pageType: "adminPermissions" }),
         page("Role Permissions", "View and manage role-to-permission assignments in a matrix.", { pageType: "adminRolePermissions" })
       ], "roles"),
       page("Audit Logs", "Review administrative and security audit activity.", { icon: "audit", pageType: "adminAuditLogs" }),
+=======
+        page("Permission Catalog", "Manage permission definitions for assignment to roles.", { pageType: "adminPermissions" })
+      ], "roles"),
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       group("Departments", [
         page("Departments", "Manage the department directory, hierarchy, and managers.", { pageType: "adminDepartments" })
       ], "departments"),
@@ -248,9 +263,21 @@ export const roleMenus = Object.freeze({
       group("Accounting Management", [
         page("Chart of Accounts", "Create, review, and update the chart of accounts."),
         page("Journal Entries", "Create balanced journal entries and post or void drafts."),
+<<<<<<< HEAD
         page("General Ledger", "Review posted general-ledger transactions.", { pageType: "financialReports", moduleSlug: "generalLedger", financialReport: "ledger" }),
         page("Trial Balance", "Review balances from posted general-ledger entries.", { pageType: "financialReports", moduleSlug: "trialBalance", financialReport: "trial-balance" }),
         page("Financial Statements", "Review balance sheet, income statement, and cash flow from posted entries.", { pageType: "financialReports", moduleSlug: "financialStatements", financialReport: "balance-sheet" })
+=======
+<<<<<<< HEAD
+        page("General Ledger", "Review general-ledger postings. The ledger API is not available yet."),
+        page("Trial Balance", "Review balances from posted general-ledger entries."),
+        page("Financial Statements", "Review financial statements. The financial-statement API is not available yet.")
+=======
+        page("General Ledger", "Review posted general-ledger transactions.", { pageType: "financialReports", moduleSlug: "generalLedger", financialReport: "ledger" }),
+        page("Trial Balance", "Review balances from posted general-ledger entries.", { pageType: "financialReports", moduleSlug: "trialBalance", financialReport: "trial-balance" }),
+        page("Financial Statements", "Review balance sheet, income statement, and cash flow from posted entries.", { pageType: "financialReports", moduleSlug: "financialStatements", financialReport: "balance-sheet" })
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       ], "accounting"),
       page("Accounts Receivable", "Review receivables. The receivables API is not available yet.", { icon: "receivable" }),
       page("Accounts Payable", "Review payables. The payables API is not available yet.", { icon: "payable" }),

@@ -30,6 +30,17 @@ function requestBody(req, res) {
 
 function rolePermissions(role) {
   return role?.permissions?.map((entry) => entry.permission || entry).filter(Boolean) || [];
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+}
+
+function isAllowedAdminDomain(user) {
+  if (user?.role?.slug !== "administrator") return true;
+  return user.email?.split("@").pop()?.toLowerCase() === config.adminEmailDomain;
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 }
 
 function publicUser(user) {
@@ -179,7 +190,15 @@ async function login(req, res, next) {
       return res.status(429).json({ error: "Too many failed login attempts. Try again after 15 minutes." });
     }
 
+<<<<<<< HEAD
     if (!user || user.status !== "active" || !user.role
+=======
+<<<<<<< HEAD
+    if (!user || user.status !== "active" || !user.role || !isAllowedAdminDomain(user)
+=======
+    if (!user || user.status !== "active" || !user.role
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       || !(await bcrypt.compare(password, user.passwordHash))) {
       await prisma.$transaction(async (tx) => {
         await tx.loginAttempt.create({ data: { identifier, ipAddress, succeeded: false } });
@@ -232,7 +251,15 @@ async function logout(req, res, next) {
       where: { userId: req.user.id, revokedAt: null },
       data: { revokedAt: new Date() }
     });
+<<<<<<< HEAD
     clearRefreshCookie(res);
+=======
+<<<<<<< HEAD
+    res.setHeader("Set-Cookie", "smart_erp_refresh=; HttpOnly; SameSite=Strict; Path=/api/auth; Max-Age=0");
+=======
+    clearRefreshCookie(res);
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     return res.status(204).end();
   } catch (error) {
     return next(error);
@@ -302,6 +329,19 @@ function tokenHash(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+async function issueRefreshSession(user, res) {
+  const refreshToken = refreshTokenValue();
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  await prisma.refreshSession.create({
+    data: { userId: user.id, tokenHash: tokenHash(refreshToken), expiresAt }
+  });
+  const secure = config.nodeEnv === "production" ? "; Secure" : "";
+  res.setHeader("Set-Cookie", `smart_erp_refresh=${refreshToken}; HttpOnly; SameSite=Strict; Path=/api/auth; Max-Age=2592000${secure}`);
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 async function createRefreshSessionRecord(user, store = prisma) {
   const refreshToken = refreshTokenValue();
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
@@ -324,6 +364,10 @@ function clearRefreshCookie(res) {
 async function issueRefreshSession(user, res) {
   const refreshToken = await createRefreshSessionRecord(user);
   setRefreshCookie(res, refreshToken);
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   return refreshToken;
 }
 
@@ -371,6 +415,11 @@ async function forgotPassword(req, res, next) {
   if (!EMAIL_PATTERN.test(email) || email.length > 254) {
     return res.status(400).json({ error: "Enter a valid email address." });
   }
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   if (![config.smtpHost, config.smtpUser, config.smtpPass, config.smtpFrom].every((value) => typeof value === "string" && value.trim())) {
     return res.status(503).json({
       error: "Password reset email is not configured. Configure SMTP_HOST, SMTP_USER, SMTP_PASS, and SMTP_FROM."
@@ -389,10 +438,24 @@ async function forgotPassword(req, res, next) {
     });
   }
 
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   try {
     const user = await prisma.user.findUnique({ where: { email } });
     if (user && user.status === "active") {
       const resetToken = refreshTokenValue();
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+      await prisma.passwordResetToken.deleteMany({ where: { userId: user.id, OR: [{ usedAt: { not: null } }, { expiresAt: { lt: new Date() } }] } });
+      await prisma.passwordResetToken.create({
+        data: { userId: user.id, tokenHash: tokenHash(resetToken), expiresAt: new Date(Date.now() + 30 * 60 * 1000) }
+      });
+      if (config.smtpHost && config.smtpUser && config.smtpPass && config.smtpFrom) {
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       const resetTokenHash = tokenHash(resetToken);
       const expiresAt = new Date(Date.now() + PASSWORD_RESET_TTL_MS);
       await prisma.$transaction(async (tx) => {
@@ -431,16 +494,38 @@ async function forgotPassword(req, res, next) {
             </div>
           </div>
         `.trim();
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
         const transporter = nodemailer.createTransport({
           host: config.smtpHost,
           port: config.smtpPort,
           secure: config.smtpSecure,
           auth: { user: config.smtpUser, pass: config.smtpPass }
         });
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+        const resetUrl = `${config.clientOrigin}/reset-password?token=${encodeURIComponent(resetToken)}`;
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
         await transporter.sendMail({
           from: config.smtpFrom,
           to: user.email,
           subject: "Smart ERP password reset",
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+          text: `Reset your Smart ERP password using this link: ${resetUrl}\nThe link expires in 30 minutes.`,
+          html: `<p>Reset your Smart ERP password.</p><p><a href="${resetUrl}">Reset password</a></p><p>This link expires in 30 minutes.</p>`
+        });
+      }
+    }
+    return res.json({ message: "If the account exists, password reset instructions have been prepared." });
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
           text,
           html
         });
@@ -454,6 +539,10 @@ async function forgotPassword(req, res, next) {
       }
     }
     return res.json({ message: PASSWORD_RESET_MESSAGE });
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   } catch (error) { return next(error); }
 }
 
@@ -473,6 +562,20 @@ async function resetPassword(req, res, next) {
     }
     const user = await prisma.user.findUnique({ where: { id: record.userId } });
     if (!user || user.status !== "active") return res.status(400).json({ error: "The password reset token is invalid." });
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { passwordHash: await hashPassword(newPassword), mustChangePassword: false, tokenVersion: { increment: 1 } }
+      });
+      await tx.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } });
+      await tx.passwordResetToken.deleteMany({ where: { userId: user.id, usedAt: null } });
+      await tx.refreshSession.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+    });
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     const passwordHash = await hashPassword(newPassword);
     const now = new Date();
     const reset = await prisma.$transaction(async (tx) => {
@@ -497,11 +600,36 @@ async function resetPassword(req, res, next) {
       return true;
     });
     if (!reset) return res.status(400).json({ error: "The password reset token is invalid or expired." });
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     return res.json({ message: "Password reset successfully. Sign in with your new password." });
   } catch (error) { return next(error); }
 }
 
 async function refresh(req, res, next) {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+  let token = "";
+  const cookie = req.headers.cookie || "";
+  const match = cookie.match(/(?:^|;\s*)smart_erp_refresh=([^;]+)/);
+  if (match) token = decodeURIComponent(match[1]);
+  if (!token) return res.status(401).json({ error: "A refresh session is required." });
+  try {
+    const session = await prisma.refreshSession.findUnique({ where: { tokenHash: tokenHash(token) } });
+    if (!session || session.revokedAt || session.expiresAt <= new Date()) {
+      return res.status(401).json({ error: "The refresh session is invalid or expired." });
+    }
+    const user = await prisma.user.findUnique({ where: { id: session.userId }, include: ROLE_INCLUDE });
+    if (!user || user.status !== "active" || !user.role) return res.status(401).json({ error: "The refresh session is invalid." });
+    await prisma.refreshSession.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+    const accessToken = issueToken(user);
+    await issueRefreshSession(user, res);
+    return res.json({ user: publicUser(user), token: accessToken });
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   const cookie = req.headers.cookie || "";
   const match = cookie.match(/(?:^|;\s*)smart_erp_refresh=([^;]+)/);
   const token = match ? match[1] : "";
@@ -538,6 +666,10 @@ async function refresh(req, res, next) {
 
     setRefreshCookie(res, refreshed.refreshToken);
     return res.json({ user: publicUser(refreshed.user), token: refreshed.accessToken });
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   } catch (error) { return next(error); }
 }
 

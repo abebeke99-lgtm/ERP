@@ -1,11 +1,24 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { once } = require("node:events");
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+const { MODULES, erpHandler, createJournalEntry } = require("../src/controllers/erp.controller");
+const { prisma } = require("../src/config/database");
+const app = require("../src/app");
+const { moduleRoles, moduleWriteRoles } = require("../src/routes/erp.routes");
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 const { MODULES, erpHandler, createJournalEntry, reverseJournalEntry, financialStatement, createFinancialPeriod, closeFinancialPeriod, exportReport } = require("../src/controllers/erp.controller");
 const { prisma } = require("../src/config/database");
 const app = require("../src/app");
 const { moduleRoles, moduleWriteRoles, modulePermissionRoles } = require("../src/routes/erp.routes");
 const { seedRoles } = require("../scripts/seedRoles");
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 
 test("ERP module mappings target existing Prisma delegates", () => {
   for (const [moduleName, config] of Object.entries(MODULES)) {
@@ -16,7 +29,15 @@ test("ERP module mappings target existing Prisma delegates", () => {
 test("employee dashboard responses contain only employee-authorized summary data", async () => {
   const originalCount = prisma.notification.count;
   prisma.notification.count = async ({ where }) => {
+<<<<<<< HEAD
     assert.deepEqual(where, { userId: "employee-user", readAt: null });
+=======
+<<<<<<< HEAD
+    assert.deepEqual(where, { userId: "employee-user", readAt: null });
+=======
+    assert.deepEqual(where, { userId: "employee-user", isRead: false });
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     return 3;
   };
 
@@ -41,6 +62,11 @@ test("employee dashboard responses contain only employee-authorized summary data
   assert.equal(responseBody.salesTrend, null);
 });
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("ERP report exports include only role-authorized aggregates", async () => {
   const delegates = {
     user: ["count"],
@@ -105,6 +131,10 @@ test("ERP report exports include only role-authorized aggregates", async () => {
   }
 });
 
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("ERP create handlers reject missing required fields before database access", async () => {
   let responseStatus;
   let responseBody;
@@ -152,6 +182,11 @@ test("ERP handlers reject malformed dates, IDs, money, and email before persiste
   }
 });
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("chart-of-account cash-flow categories reject unsupported values", async () => {
   let nextError;
   await erpHandler("accounting", "create")(
@@ -201,6 +236,10 @@ test("posted account history blocks retroactive account classification changes",
   assert.match(nextError.message, /cannot change after ledger entries have been posted/);
 });
 
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("ERP customer create persists the validated record and a transactional audit entry", async () => {
   const originalTransaction = prisma.$transaction;
   const originalCustomerCreate = prisma.customer.create;
@@ -255,6 +294,15 @@ test("ERP customer create persists the validated record and a transactional audi
 
 test("journal entries balance exact cents and reject zero-value lines", async () => {
   const originalTransaction = prisma.$transaction;
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+  const originalJournalCreate = prisma.journalEntry.create;
+  const originalAuditCreate = prisma.auditLog.create;
+  let persisted;
+  prisma.$transaction = async (callback) => callback(prisma);
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   const originalQueryRaw = prisma.$queryRaw;
   const originalJournalCreate = prisma.journalEntry.create;
   const originalAuditCreate = prisma.auditLog.create;
@@ -263,6 +311,10 @@ test("journal entries balance exact cents and reject zero-value lines", async ()
   prisma.$transaction = async (callback) => callback(prisma);
   prisma.$queryRaw = async () => [];
   prisma.financialPeriod.findFirst = async () => null;
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   prisma.journalEntry.create = async ({ data }) => {
     persisted = data;
     return { id: "00000000-0000-4000-8000-000000000003", ...data };
@@ -306,6 +358,16 @@ test("journal entries balance exact cents and reject zero-value lines", async ()
     assert.match(nextError.message, /positive debit or a positive credit/);
   } finally {
     prisma.$transaction = originalTransaction;
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+    prisma.journalEntry.create = originalJournalCreate;
+    prisma.auditLog.create = originalAuditCreate;
+  }
+});
+
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     prisma.$queryRaw = originalQueryRaw;
     prisma.journalEntry.create = originalJournalCreate;
     prisma.auditLog.create = originalAuditCreate;
@@ -635,6 +697,10 @@ test("journal entry creation is blocked when its financial period is closed", as
   assert.match(nextError.message, /2026 closed period/);
 });
 
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("payment, stock, and audit modules are protected from unsafe generic writes", async () => {
   for (const [moduleName, operation] of [
     ["payments", "update"],
@@ -676,7 +742,15 @@ test("journal entry reads are authorized for auditors while write actions remain
 
   let listAuthorized = false;
   journalList.route.stack[0].handle(
+<<<<<<< HEAD
     { user: { role: { slug: "custom_auditor", permissions: [{ resource: "journal_entries", action: "read" }] } } },
+=======
+<<<<<<< HEAD
+    { user: { role: { slug: "auditor" } } },
+=======
+    { user: { role: { slug: "custom_auditor", permissions: [{ resource: "journal_entries", action: "read" }] } } },
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     {},
     () => { listAuthorized = true; }
   );
@@ -684,11 +758,24 @@ test("journal entry reads are authorized for auditors while write actions remain
 
   let createStatus;
   journalCreate.route.stack[0].handle(
+<<<<<<< HEAD
     { user: { role: { slug: "auditor", permissions: [{ resource: "journal_entries", action: "read" }] } } },
+=======
+<<<<<<< HEAD
+    { user: { role: { slug: "auditor" } } },
+=======
+    { user: { role: { slug: "auditor", permissions: [{ resource: "journal_entries", action: "read" }] } } },
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     { status(code) { createStatus = code; return this; }, json() { return this; } },
     () => assert.fail("Auditors must not be authorized to create journal entries.")
   );
   assert.equal(createStatus, 403);
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 
   assert.ok(modulePermissionRoles.journal_entries.read.includes("auditor"));
   assert.equal(modulePermissionRoles.journal_entries.create.includes("auditor"), false);
@@ -813,6 +900,10 @@ test("ERP module routes authorize custom roles using database permissions", () =
     () => assert.fail("A role without customers:read must be denied.")
   );
   assert.equal(responseStatus, 403);
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 });
 
 test("employee-owned HR queries constrain results to the signed-in employee", async () => {
@@ -885,6 +976,11 @@ test("new ERP module read endpoints require authentication", async () => {
       const response = await fetch(`http://127.0.0.1:${server.address().port}/api/erp/${moduleName}`);
       assert.equal(response.status, 401, `${moduleName} must require authentication`);
     }
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     for (const endpoint of [
       "/api/erp/accounting/ledger",
       "/api/erp/accounting/trial-balance",
@@ -893,6 +989,10 @@ test("new ERP module read endpoints require authentication", async () => {
       const response = await fetch(`http://127.0.0.1:${server.address().port}${endpoint}`);
       assert.equal(response.status, 401, `${endpoint} must require authentication`);
     }
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   } finally {
     await new Promise((resolve, reject) => {
       server.close((error) => error ? reject(error) : resolve());

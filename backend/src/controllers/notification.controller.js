@@ -43,8 +43,12 @@ async function listNotifications(req, res, next) {
       if (!["true", "false"].includes(req.query.unread)) {
         throw httpError(400, "Unread filter must be true or false.");
       }
+<<<<<<< HEAD
       if (req.query.unread === "true") where.readAt = null;
       else where.NOT = { readAt: null };
+=======
+      where.readAt = req.query.unread === "true" ? null : { not: null };
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     }
 
     const [notifications, total, unreadCount] = await Promise.all([

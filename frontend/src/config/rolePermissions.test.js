@@ -86,6 +86,11 @@ test("custom roles get a collision-free workspace menu without administrator pag
   assert.equal(config.pages.some((item) => item.label === "All Users"), false);
 });
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("custom role navigation exposes only ERP modules with database read permissions", () => {
   const customRole = {
     role: { slug: "operations_team", name: "Operations Team" },
@@ -112,6 +117,10 @@ test("built-in ERP navigation hides pages removed from the database role permiss
   assert.equal(visiblePages.some((item) => item.label === "Income"), false);
 });
 
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("HR pending approvals opens the management leave workflow with the pending filter", () => {
   const page = roleMenus.hr_manager.pages.find((item) => item.label === "Pending Approvals");
   assert.equal(page.pageType, "leaveManagement");
@@ -122,6 +131,11 @@ test("HR leave types uses the dedicated leave-type view", () => {
   const page = roleMenus.hr_manager.pages.find((item) => item.label === "Leave Types");
   assert.equal(page.pageType, "leaveTypes");
 });
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 
 test("inventory workflow navigation requires each endpoint's database read permission", () => {
   const storeUser = {
@@ -165,3 +179,7 @@ test("custom roles get dedicated financial report workspaces only for assigned r
   assert.ok(periodManagerPages.some((item) => item.pageType === "financialReports" && item.financialReport === "periods"));
   assert.equal(pages.some((item) => item.moduleSlug === "trialBalance"), false);
 });
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4

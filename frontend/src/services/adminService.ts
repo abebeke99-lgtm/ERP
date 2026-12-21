@@ -48,7 +48,10 @@ export interface AdminRole {
   slug: string;
   description: string | null;
   isSystem: boolean;
+<<<<<<< HEAD
   isActive: boolean;
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   userCount: number;
   permissions: AdminPermission[];
 }
@@ -130,6 +133,7 @@ export async function deleteAdminPermission(id: string): Promise<void> {
   await api.delete(`/admin/permissions/${id}`);
 }
 
+<<<<<<< HEAD
 export interface AdminAuditLog {
   id: string;
   _id: string;
@@ -159,6 +163,8 @@ export async function listAdminUserHistory(id: string): Promise<AdminAuditLog[]>
   return data.history;
 }
 
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 export async function listAdminDepartments(params: AdminListParams = {}): Promise<PageResult<AdminDepartment, "departments">> {
   const { data } = await api.get<PageResult<AdminDepartment, "departments">>("/admin/departments", { params });
   return data;

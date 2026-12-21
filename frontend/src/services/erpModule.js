@@ -3,6 +3,11 @@ const ROUTE_MODULES = new Map([
   ["/finance/accounts-payable", "payables"]
 ]);
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 const PERMISSION_MODULES = Object.freeze({
   budgets: "budgets",
   finance: "finance",
@@ -57,6 +62,10 @@ export function getErpModuleSlugFromPermission(resource) {
   return Object.hasOwn(PERMISSION_MODULES, resource) ? PERMISSION_MODULES[resource] : null;
 }
 
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 export function getErpModuleSlug(pathname) {
   const normalizedRoute = pathname.toLowerCase().replace(/\/+$/, "");
   const routeModule = ROUTE_MODULES.get(normalizedRoute);
@@ -70,7 +79,11 @@ export function getErpModuleSlug(pathname) {
   if (/trial balance/i.test(normalizedPath)) return "trialBalance";
   if (/journal/i.test(normalizedPath)) return "journalEntries";
   if (/supplier invoice/i.test(normalizedPath)) return "supplierInvoices";
+<<<<<<< HEAD
   if (/purchase request|my requests?$/i.test(normalizedPath)) return "purchaseRequests";
+=======
+  if (/purchase request/i.test(normalizedPath)) return "purchaseRequests";
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   if (/payslip/i.test(normalizedPath)) return "payslips";
   if (/salary structure/i.test(normalizedPath)) return "salaryStructures";
   if (/leave balance/i.test(normalizedPath)) return "leaveBalances";

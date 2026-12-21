@@ -40,7 +40,15 @@ const registrationLimiter = rateLimit({
 
 router.post("/forgot-password", registrationLimiter, forgotPassword);
 router.post("/reset-password", registrationLimiter, resetPassword);
+<<<<<<< HEAD
 router.post("/refresh", refreshLimiter, refresh);
+=======
+<<<<<<< HEAD
+router.post("/refresh", signInLimiter, refresh);
+=======
+router.post("/refresh", refreshLimiter, refresh);
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 router.post("/register", registrationLimiter, register);
 router.post("/login", signInLimiter, login);
 router.post("/logout", requireAuth, logout);

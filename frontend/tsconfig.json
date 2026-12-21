@@ -8,9 +8,13 @@
     "skipLibCheck": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
+<<<<<<< HEAD
     "allowImportingTsExtensions": true,
     "strict": false,
     "noImplicitAny": false,
+=======
+    "strict": true,
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     "forceConsistentCasingInFileNames": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",

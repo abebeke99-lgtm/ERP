@@ -62,6 +62,58 @@ model CashFlow {
 }
 
 model User {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+  id                     String                 @id @default(uuid()) @db.Uuid
+  username               String?                @unique @db.VarChar(32)
+  firstName              String                 @default("") @db.VarChar(80)
+  lastName               String                 @default("") @db.VarChar(80)
+  email                  String                 @unique @db.VarChar(254)
+  passwordHash           String                 @db.VarChar(255)
+  status                 String                 @default("active") @db.VarChar(20)
+  mustChangePassword     Boolean                @default(false)
+  tokenVersion           Int                    @default(0)
+  failedLoginCount       Int                    @default(0)
+  lockedUntil            DateTime?
+  roleId                 String                 @db.Uuid
+  departmentId           String?                @db.Uuid
+  lastLoginAt            DateTime?
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+  role                   Role                   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  department             Department?            @relation("DepartmentMembers", fields: [departmentId], references: [id], onDelete: SetNull)
+  managedDepartments     Department[]           @relation("DepartmentManager")
+  employee               Employee?
+  tasksCreated           Task[]                 @relation("TaskCreator")
+  tasksAssigned          Task[]                 @relation("TaskAssignee")
+  tasksUpdated           Task[]                 @relation("TaskUpdater")
+  taskAssignments        TaskAssignment[]
+  taskAssignmentsCreated TaskAssignment[]       @relation("TaskAssignor")
+  notifications          Notification[]
+  auditLogs              AuditLog[]
+  activityLogs           ActivityLog[]
+  attendanceRecorded     Attendance[]           @relation("AttendanceRecorder")
+  leaveRequests          LeaveRequest[]         @relation("LeaveRequester")
+  leaveReviews           LeaveRequest[]         @relation("LeaveReviewer")
+  payrollRuns            Payroll[]              @relation("PayrollCreator")
+  journalEntries         JournalEntry[]         @relation("JournalEntryCreator")
+  expenses               Expense[]              @relation("ExpenseCreator")
+  cashFlows              CashFlow[]
+  stockMovementsCreated  StockMovement[]        @relation("StockMovementCreator")
+  payments               Payment[]              @relation("PaymentRecorder")
+  paymentsReversed       Payment[]              @relation("PaymentReverser")
+  purchaseRequests       PurchaseRequest[]      @relation("PurchaseRequestCreator")
+  purchaseOrders         PurchaseOrder[]        @relation("PurchaseOrderCreator")
+  salesOrders            SalesOrder[]           @relation("SalesOrderCreator")
+  invoices               Invoice[]              @relation("InvoiceCreator")
+  reportRuns             ReportRun[]
+  trialBalanceSnapshots  TrialBalanceSnapshot[]
+  passwordResetTokens    PasswordResetToken[]
+  refreshSessions        RefreshSession[]
+  notificationPreference NotificationPreference?
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   id                      String                  @id @default(uuid()) @db.Uuid
   username                String?                 @unique @db.VarChar(32)
   firstName               String                  @default("") @db.VarChar(80)
@@ -116,6 +168,10 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   refreshSessions         RefreshSession[]
   notificationPreference  NotificationPreference?
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 
   @@index([roleId])
   @@index([departmentId])
@@ -128,13 +184,19 @@ model Role {
   slug        String           @unique @db.VarChar(40)
   description String           @default("") @db.VarChar(300)
   isSystem    Boolean          @default(false)
+<<<<<<< HEAD
   isActive    Boolean          @default(true)
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
   users       User[]
   permissions RolePermission[]
+<<<<<<< HEAD
 
   @@index([isActive, name])
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 }
 
 model Permission {
@@ -334,6 +396,30 @@ model LeaveType {
 }
 
 model LeaveRequest {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+  id           String    @id @default(uuid()) @db.Uuid
+  employeeId   String    @db.Uuid
+  leaveTypeId  String    @db.Uuid
+  requesterId  String    @db.Uuid
+  startDate    DateTime  @db.Date
+  endDate      DateTime  @db.Date
+  reason       String    @db.VarChar(1000)
+  status       String    @default("pending") @db.VarChar(20)
+  reviewedById String?   @db.Uuid
+  reviewedAt   DateTime?
+  reviewRemarks String?  @db.VarChar(1000)
+  supportingDocumentUrl String? @db.VarChar(1000)
+  cancelledAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveType    LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  requester    User      @relation("LeaveRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  reviewedBy   User?     @relation("LeaveReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   id                    String    @id @default(uuid()) @db.Uuid
   employeeId            String    @db.Uuid
   leaveTypeId           String    @db.Uuid
@@ -353,6 +439,10 @@ model LeaveRequest {
   leaveType             LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
   requester             User      @relation("LeaveRequester", fields: [requesterId], references: [id], onDelete: Restrict)
   reviewedBy            User?     @relation("LeaveReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 
   @@index([employeeId, status])
   @@index([status, startDate])
@@ -1039,6 +1129,18 @@ model AuditLog {
 }
 
 model PasswordResetToken {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @db.Uuid
   tokenHash String    @unique @db.VarChar(64)
@@ -1046,11 +1148,27 @@ model PasswordResetToken {
   usedAt    DateTime?
   createdAt DateTime  @default(now())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 
   @@index([userId, expiresAt])
 }
 
 model RefreshSession {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique @db.VarChar(64)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @db.Uuid
   tokenHash String    @unique @db.VarChar(64)
@@ -1058,15 +1176,32 @@ model RefreshSession {
   revokedAt DateTime?
   createdAt DateTime  @default(now())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 
   @@index([userId, expiresAt])
 }
 
 model LoginAttempt {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+  id        String   @id @default(uuid()) @db.Uuid
+  identifier String  @db.VarChar(254)
+  ipAddress String?  @db.VarChar(45)
+  succeeded Boolean  @default(false)
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   id          String   @id @default(uuid()) @db.Uuid
   identifier  String   @db.VarChar(254)
   ipAddress   String?  @db.VarChar(45)
   succeeded   Boolean  @default(false)
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   attemptedAt DateTime @default(now())
 
   @@index([identifier, attemptedAt])
@@ -1074,6 +1209,19 @@ model LoginAttempt {
 }
 
 model SystemSetting {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique @db.VarChar(120)
+  value     Json
+  category  String   @default("general") @db.VarChar(80)
+  isPublic  Boolean  @default(false)
+  updatedById String? @db.Uuid
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   id          String   @id @default(uuid()) @db.Uuid
   key         String   @unique @db.VarChar(120)
   value       Json
@@ -1082,6 +1230,10 @@ model SystemSetting {
   updatedById String?  @db.Uuid
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 
   @@index([category])
 }

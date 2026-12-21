@@ -1,4 +1,11 @@
+<<<<<<< HEAD
 const crypto = require("node:crypto");
+=======
+<<<<<<< HEAD
+=======
+const crypto = require("node:crypto");
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 const { prisma } = require("../config/database");
 const PDFDocument = require("pdfkit");
 const ExcelJS = require("exceljs");
@@ -11,7 +18,15 @@ const MODULES = {
   expenses: { model: "expense", fields: ["reference", "departmentId", "amount", "currency", "description", "incurredAt"], required: ["amount", "description"], dates: ["incurredAt"], search: ["reference", "description"], includes: { department: true, createdBy: { select: { id: true, username: true, email: true } } }, actorField: "createdById" },
   receivables: { model: "accountReceivable", fields: ["customerId", "invoiceId", "balance", "dueAt", "status"], required: ["customerId", "invoiceId", "balance", "dueAt"], dates: ["dueAt"], search: ["status"], includes: { customer: true, invoice: true }, readOnly: true },
   payables: { model: "accountPayable", fields: ["supplierId", "invoiceId", "balance", "dueAt", "status"], required: ["supplierId", "invoiceId", "balance", "dueAt"], dates: ["dueAt"], search: ["status"], includes: { supplier: true, invoice: true }, readOnly: true },
+<<<<<<< HEAD
   accounting: { model: "account", fields: ["code", "name", "type", "currency", "isActive", "isCashAccount", "cashFlowCategory"], required: ["code", "name", "type"], booleans: ["isActive", "isCashAccount"], search: ["code", "name", "type"], includes: {} },
+=======
+<<<<<<< HEAD
+  accounting: { model: "account", fields: ["code", "name", "type", "currency", "isActive"], required: ["code", "name", "type"], booleans: ["isActive"], search: ["code", "name", "type"], includes: {} },
+=======
+  accounting: { model: "account", fields: ["code", "name", "type", "currency", "isActive", "isCashAccount", "cashFlowCategory"], required: ["code", "name", "type"], booleans: ["isActive", "isCashAccount"], search: ["code", "name", "type"], includes: {} },
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   audit: { model: "auditLog", fields: [], search: ["action", "resource"], includes: { actor: { select: { id: true, username: true, email: true } } }, readOnly: true, orderBy: { occurredAt: "desc" } },
   employees: { model: "employee", fields: ["employeeNumber", "userId", "departmentId", "branchId", "jobTitle", "hireDate", "employmentStatus", "phone", "address"], required: ["employeeNumber"], dates: ["hireDate"], search: ["employeeNumber", "jobTitle", "phone", "address"], includes: { department: true, branch: true, user: { select: { id: true, username: true, email: true } } } },
   employeeDocuments: { model: "employeeDocument", fields: [], search: ["name", "employee.employeeNumber"], includes: { employee: { select: { id: true, employeeNumber: true, user: { select: { id: true, username: true, email: true } } } } }, readOnly: true },
@@ -101,10 +116,19 @@ function sanitizeBody(body, config, requireFields = false) {
   const unknown = Object.keys(body).find((key) => !config.fields.includes(key));
   if (unknown) throw httpError(400, `Unsupported field: ${unknown}.`);
   const data = decimalFields(body);
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   if (config.model === "account" && data.type !== undefined
     && normalizedAccountType(data.type) === "unclassified") {
     throw httpError(400, "Account type must be asset, liability, equity, revenue, or expense.");
   }
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   for (const field of config.required || []) {
     if ((requireFields || data[field] !== undefined) && (data[field] === undefined || data[field] === null
       || (typeof data[field] === "string" && !data[field].trim()))) {
@@ -121,6 +145,11 @@ function sanitizeBody(body, config, requireFields = false) {
     if (data[field] !== undefined && typeof data[field] !== "boolean") {
       throw httpError(400, `${field} must be true or false.`);
     }
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     if (data.cashFlowCategory !== undefined && data.cashFlowCategory !== null
       && !["operating", "investing", "financing"].includes(data.cashFlowCategory)) {
       throw httpError(400, "cashFlowCategory must be operating, investing, or financing.");
@@ -129,6 +158,10 @@ function sanitizeBody(body, config, requireFields = false) {
       && data.type !== undefined && normalizedAccountType(data.type) !== "asset") {
       throw httpError(400, "Cash accounts must use an asset account type.");
     }
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   }
   for (const [field, value] of Object.entries(data)) {
     if (value !== null
@@ -201,8 +234,18 @@ async function dashboard(req, res, next) {
     const customerPaymentWhere = {
       status: "completed",
       OR: [
+<<<<<<< HEAD
         { NOT: { customerId: null } },
         { invoice: { isNot: null } }
+=======
+<<<<<<< HEAD
+        { customer: { isNot: null } },
+        { invoice: { isNot: null } }
+=======
+        { customerId: { not: null } },
+        { invoice: { is: { customerId: { not: null } } } }
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       ]
     };
     const canViewRevenue = canViewFinance || canViewSales;
@@ -215,7 +258,15 @@ async function dashboard(req, res, next) {
       canViewInventory ? prisma.inventoryItem.count({ where: { isActive: true } }) : null,
       canViewSales ? prisma.salesOrder.count() : null,
       canViewProcurement ? prisma.purchaseOrder.count() : null,
+<<<<<<< HEAD
       prisma.notification.count({ where: { userId: req.user.id, readAt: null } }),
+=======
+<<<<<<< HEAD
+      prisma.notification.count({ where: { userId: req.user.id, readAt: null } }),
+=======
+      prisma.notification.count({ where: { userId: req.user.id, isRead: false } }),
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       canViewActivity ? prisma.auditLog.count() : null,
       canViewFinance ? prisma.income.aggregate({ _sum: { amount: true } }) : null,
       canViewFinance ? prisma.expense.aggregate({ _sum: { amount: true } }) : null,
@@ -322,6 +373,11 @@ function formatJournalAmount(cents) {
   return `${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
 }
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 function formatSignedJournalAmount(cents) {
   return cents < 0n ? `-${formatJournalAmount(-cents)}` : formatJournalAmount(cents);
 }
@@ -386,6 +442,10 @@ function currencyTotals(map, currency) {
   return map.get(currency);
 }
 
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 async function listJournalEntries(req, res, next) {
   try {
     const page = positiveInteger(req.query.page, 1, Number.MAX_SAFE_INTEGER);
@@ -399,7 +459,15 @@ async function listJournalEntries(req, res, next) {
       ];
     }
     const [items, total] = await Promise.all([
+<<<<<<< HEAD
       prisma.journalEntry.findMany({ where, include: { lines: { include: { account: true } }, createdBy: { select: { id: true, username: true, email: true } }, reversalOf: { select: { id: true, entryNumber: true } }, reversedBy: { select: { id: true, entryNumber: true } } }, skip: (page - 1) * limit, take: limit, orderBy: { entryDate: "desc" } }),
+=======
+<<<<<<< HEAD
+      prisma.journalEntry.findMany({ where, include: { lines: { include: { account: true } }, createdBy: { select: { id: true, username: true, email: true } } }, skip: (page - 1) * limit, take: limit, orderBy: { entryDate: "desc" } }),
+=======
+      prisma.journalEntry.findMany({ where, include: { lines: { include: { account: true } }, createdBy: { select: { id: true, username: true, email: true } }, reversalOf: { select: { id: true, entryNumber: true } }, reversedBy: { select: { id: true, entryNumber: true } } }, skip: (page - 1) * limit, take: limit, orderBy: { entryDate: "desc" } }),
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       prisma.journalEntry.count({ where })
     ]);
     res.json({ items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
@@ -425,7 +493,14 @@ async function createJournalEntry(req, res, next) {
     });
     if (debit !== credit) throw httpError(400, "Journal entry is unbalanced: total debits must equal total credits.");
     const entry = await prisma.$transaction(async (tx) => {
+<<<<<<< HEAD
       await assertPeriodOpen(tx, new Date(body.entryDate));
+=======
+<<<<<<< HEAD
+=======
+      await assertPeriodOpen(tx, new Date(body.entryDate));
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       const created = await tx.journalEntry.create({ data: { entryNumber: String(body.entryNumber).slice(0, 40), entryDate: new Date(body.entryDate), memo: String(body.memo).slice(0, 1000), currency: body.currency || "USD", createdById: req.user.id, status: "draft", lines: { create: lines } }, include: { lines: true } });
       await tx.auditLog.create({ data: { actorId: req.user.id, actorRole: req.user.role?.slug, action: "accounting.journal_create", resource: "journal_entry", resourceId: created.id } });
       return created;
@@ -441,6 +516,18 @@ async function postJournalEntry(req, res, next) {
   try {
     if (!validId(req.params.id)) throw httpError(400, "Journal entry ID is invalid.");
     const entry = await prisma.$transaction(async (tx) => {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+      const current = await tx.journalEntry.findUnique({ where: { id: req.params.id }, include: { lines: true } });
+      if (!current) throw httpError(404, "Journal entry not found.");
+      if (current.status !== "draft") throw httpError(409, "Only draft journal entries can be posted.");
+      const debit = current.lines.reduce((sum, line) => sum + parseJournalAmount(line.debit).cents, 0n);
+      const credit = current.lines.reduce((sum, line) => sum + parseJournalAmount(line.credit).cents, 0n);
+      if (debit !== credit) throw httpError(400, "Journal entry is unbalanced and cannot be posted.");
+      await tx.generalLedger.createMany({ data: current.lines.map((line) => ({ journalEntryId: current.id, journalLineId: line.id, accountId: line.accountId, currency: current.currency, debit: line.debit, credit: line.credit })) });
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       await tx.$queryRaw`SELECT "id" FROM "JournalEntry" WHERE "id" = ${req.params.id}::uuid FOR UPDATE`;
       const current = await tx.journalEntry.findUnique({ where: { id: req.params.id }, include: { lines: true } });
       if (!current) throw httpError(404, "Journal entry not found.");
@@ -456,6 +543,10 @@ async function postJournalEntry(req, res, next) {
       const activeAccounts = await tx.account.count({ where: { id: { in: accountIds }, isActive: true } });
       if (activeAccounts !== accountIds.length) throw httpError(409, "Journal entries can only post to active accounts.");
       await tx.generalLedger.createMany({ data: current.lines.map((line) => ({ journalEntryId: current.id, journalLineId: line.id, accountId: line.accountId, currency: current.currency, debit: line.debit, credit: line.credit, postedAt: current.entryDate })) });
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       const posted = await tx.journalEntry.update({ where: { id: current.id }, data: { status: "posted" } });
       await tx.auditLog.create({ data: { actorId: req.user.id, actorRole: req.user.role?.slug, action: "accounting.journal_post", resource: "journal_entry", resourceId: current.id } });
       return posted;
@@ -479,6 +570,14 @@ async function voidJournalEntry(req, res, next) {
   } catch (error) { next(error); }
 }
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+async function trialBalance(req, res, next) {
+  try {
+    const rows = await prisma.generalLedger.groupBy({ by: ["accountId", "currency"], _sum: { debit: true, credit: true } });
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 async function reverseJournalEntry(req, res, next) {
   try {
     if (!validId(req.params.id)) throw httpError(400, "Journal entry ID is invalid.");
@@ -592,12 +691,25 @@ async function trialBalance(req, res, next) {
       where: asOfDate ? { journalEntry: { is: { entryDate: { lte: asOfDate } } } } : undefined,
       _sum: { debit: true, credit: true }
     });
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     const accountIds = rows.map((row) => row.accountId);
     const accounts = await prisma.account.findMany({ where: { id: { in: accountIds } }, select: { id: true, code: true, name: true, type: true } });
     const accountMap = new Map(accounts.map((account) => [account.id, account]));
     const lines = rows.map((row) => ({ account: accountMap.get(row.accountId) || null, currency: row.currency, debit: row._sum.debit?.toString() || "0", credit: row._sum.credit?.toString() || "0" }));
     const totalDebits = lines.reduce((sum, line) => sum + parseJournalAmount(line.debit).cents, 0n);
     const totalCredits = lines.reduce((sum, line) => sum + parseJournalAmount(line.credit).cents, 0n);
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+    res.json({ asOfDate: new Date().toISOString().slice(0, 10), balanced: totalDebits === totalCredits, totalDebits: formatJournalAmount(totalDebits), totalCredits: formatJournalAmount(totalCredits), lines });
+  } catch (error) { next(error); }
+}
+
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     res.json({ asOfDate: asOfDate?.toISOString().slice(0, 10) || new Date().toISOString().slice(0, 10), balanced: totalDebits === totalCredits, totalDebits: formatJournalAmount(totalDebits), totalCredits: formatJournalAmount(totalCredits), lines });
   } catch (error) { next(error); }
 }
@@ -968,10 +1080,25 @@ async function closeFinancialPeriod(req, res, next) {
   }
 }
 
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 async function exportReport(req, res, next) {
   try {
     const format = String(req.params.format || "csv").toLowerCase();
     if (!["csv", "xlsx", "pdf"].includes(format)) throw httpError(400, "Report format must be csv, xlsx, or pdf.");
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+    const [users, employees, customers, income, expenses, inventory, orders, suppliers] = await Promise.all([
+      prisma.user.count(), prisma.employee.count(), prisma.customer.count(), prisma.income.aggregate({ _sum: { amount: true } }), prisma.expense.aggregate({ _sum: { amount: true } }), prisma.inventoryItem.count(), prisma.salesOrder.count(), prisma.supplier.count()
+    ]);
+    const rows = [
+      ["Metric", "Value"], ["Users", users], ["Employees", employees], ["Customers", customers], ["Income", income._sum.amount?.toString() || "0"], ["Expenses", expenses._sum.amount?.toString() || "0"], ["Inventory Items", inventory], ["Sales Orders", orders], ["Suppliers", suppliers]
+    ];
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     const role = req.user.role?.slug;
     const isAdmin = role === "administrator";
     const canViewFinance = ["administrator", "finance_accounting_officer", "auditor"].includes(role);
@@ -985,8 +1112,13 @@ async function exportReport(req, res, next) {
     const customerPaymentWhere = {
       status: "completed",
       OR: [
+<<<<<<< HEAD
         { NOT: { customerId: null } },
         { invoice: { isNot: null } }
+=======
+        { customerId: { not: null } },
+        { invoice: { is: { customerId: { not: null } } } }
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       ]
     };
     const [users, employees, customers, income, expenses, inventory, orders, suppliers, revenue] = await Promise.all([
@@ -1014,6 +1146,10 @@ async function exportReport(req, res, next) {
     if (orders !== null) rows.push(["Sales Orders", orders]);
     if (canViewProcurement) rows.push(["Purchase Orders", await prisma.purchaseOrder.count()]);
     if (suppliers !== null) rows.push(["Suppliers", suppliers]);
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 
     await prisma.reportRun.create({ data: { reportType: `smart-erp-${format}`, parameters: {}, status: "completed", requestedById: req.user.id } });
 
@@ -1121,6 +1257,11 @@ function erpHandler(moduleName, operation) {
         else if (config.actorField) delete data[config.actorField];
         if (Object.keys(data).length === 0) throw httpError(400, "At least one field is required.");
         const item = await prisma.$transaction(async (tx) => {
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
           if (moduleName === "accounting"
             && ["type", "isCashAccount", "cashFlowCategory"].some((field) => data[field] !== undefined)) {
             await tx.$queryRaw`SELECT "id" FROM "Account" WHERE "id" = ${req.params.id}::uuid FOR UPDATE`;
@@ -1138,6 +1279,10 @@ function erpHandler(moduleName, operation) {
               throw httpError(409, "Account type and cash-flow classifications cannot change after ledger entries have been posted.");
             }
           }
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
           const updated = await tx[config.model].update({ where: { id: req.params.id }, data });
           await writeAudit(req, "update", moduleName, updated.id, tx);
           return updated;
@@ -1167,6 +1312,12 @@ function erpHandler(moduleName, operation) {
   };
 }
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+module.exports = { erpHandler, MODULES, listJournalEntries, createJournalEntry, postJournalEntry, voidJournalEntry, trialBalance, exportReport };
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 module.exports = {
   erpHandler,
   MODULES,
@@ -1183,3 +1334,7 @@ module.exports = {
   closeFinancialPeriod,
   exportReport
 };
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4

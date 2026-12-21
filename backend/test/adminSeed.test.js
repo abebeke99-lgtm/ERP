@@ -133,7 +133,15 @@ test("admin login compares bcrypt, returns a JWT and role permissions, and rejec
   const user = {
     id: "8a4c211e-df50-4a07-852c-3db8e91fba50",
     username: "admin",
+<<<<<<< HEAD
     email: "admin@smart-erp.local",
+=======
+<<<<<<< HEAD
+    email: "admin@gmail.com",
+=======
+    email: "admin@smart-erp.local",
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
     status: "active",
     mustChangePassword: true,
     tokenVersion: 0,
@@ -198,6 +206,22 @@ test("admin login compares bcrypt, returns a JWT and role permissions, and rejec
     const failure = await invoke("wrong-password");
     assert.equal(failure.status, 401);
     assert.match(failure.body.error, /incorrect/);
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+
+    user.email = "admin@smart-erp.local";
+    const disallowedAdminDomain = await invoke("123456");
+    assert.equal(disallowedAdminDomain.status, 401);
+    assert.match(disallowedAdminDomain.body.error, /incorrect/);
+
+    user.role = { ...user.role, slug: "employee" };
+    const nonAdminDomain = await invoke("123456");
+    assert.equal(nonAdminDomain.status, undefined);
+    assert.equal(nonAdminDomain.body.user.role.slug, "employee");
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   } finally {
     prisma.user.findFirst = originalMethods.findFirst;
     prisma.user.update = originalMethods.update;

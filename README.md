@@ -17,7 +17,11 @@ npm run seed
 npm run dev
 ```
 
+<<<<<<< HEAD
 Sign in with username `admin` (or `admin@smarterp.com`) and password `admin1234`. The seed command is idempotent and only updates the legacy local demo admin when migrating it to the new email. Set `ERP_ADMIN_SEED_PASSWORD` before seeding to use a different admin password. These demo credentials are for local development only.
+=======
+Sign in with username `admin` (or `admin@smarterp.com`) and password `Admin@123`. The seed command is idempotent and only updates the legacy local demo admin when migrating it to the new email. Set `ERP_ADMIN_SEED_PASSWORD` before seeding to use a different admin password. These demo credentials are for local development only.
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 
 The existing React public pages and eight role-specific dashboard routes remain in `frontend/`. The backend exposes authentication, task, notification, administrator, and database health APIs. Domain tables are represented in the Prisma schema; business-module APIs not currently present in this project remain future work.
 
@@ -120,6 +124,7 @@ CSV, Excel, and PDF summary exports include only aggregate metrics permitted for
 The frontend TypeScript migration starts with the centralized Axios service; existing JSX pages remain JavaScript while they are migrated incrementally. Run `npm run typecheck` and `npm run build` from `frontend/`.
 
 The backend now has a TypeScript build configuration and a typed server bootstrap. Existing Express routes, controllers, and middleware remain JavaScript and are compiled as-is for the staged build. Run `npm run typecheck` and `npm run build` from `backend/`; the existing `npm start` development/runtime entrypoint remains unchanged while the rest of the backend is migrated.
+<<<<<<< HEAD
 
 ## Quick start (all demo accounts use password `admin1234`)
 
@@ -135,3 +140,5 @@ npm run seed:demo
 npm run dev
 ```
 Then in another terminal: `cd frontend && npm install && npm run dev`, open http://localhost:5173 and sign in as `admin` / `admin1234`.
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4

@@ -1,13 +1,28 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { once } = require("node:events");
+<<<<<<< HEAD
 const crypto = require("node:crypto");
+=======
+<<<<<<< HEAD
+=======
+const crypto = require("node:crypto");
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 const express = require("express");
 const app = require("../src/app");
 const { config } = require("../src/config/env");
 const { disconnectDatabase, prisma } = require("../src/config/database");
+<<<<<<< HEAD
 const authRoutes = require("../src/routes/auth.routes");
 const nodemailer = require("nodemailer");
+=======
+<<<<<<< HEAD
+=======
+const authRoutes = require("../src/routes/auth.routes");
+const nodemailer = require("nodemailer");
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 const createHealthRouter = require("../src/routes/health.routes");
 const { requireAuth } = require("../src/middleware/auth");
 const { authorize, authorizePermissions } = require("../src/middleware/authorize");
@@ -126,6 +141,11 @@ test("password change and reset controllers return the shared message for invali
   assert.equal(resetResult.body.error, PASSWORD_POLICY_MESSAGE);
 });
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("forced first-login password change uses the authenticated session without a temporary password field", async () => {
   const originalFindUnique = prisma.user.findUnique;
   const originalFindFirst = prisma.user.findFirst;
@@ -645,6 +665,10 @@ test("reset password rejects expired tokens before changing the password", async
   }
 });
 
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("public registration creates an employee profile without starting an authenticated session", async () => {
   const originalRoleLookup = prisma.role.findUnique;
   const originalTransaction = prisma.$transaction;
@@ -759,6 +783,57 @@ test("authentication rejects malformed bearer tokens", async () => {
   assert.equal(result.status, 401);
 });
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+test("logout revokes the authenticated user's tokens and refresh sessions", async () => {
+  const originalMethods = {
+    updateMany: prisma.user.updateMany,
+    createAuditLog: prisma.auditLog.create,
+    updateRefreshSessions: prisma.refreshSession.updateMany
+  };
+  let auditEntry;
+  let refreshUpdate;
+  try {
+    prisma.user.updateMany = async ({ where, data }) => {
+      assert.deepEqual(where, { id: "user-id", tokenVersion: 4 });
+      assert.deepEqual(data, { tokenVersion: { increment: 1 } });
+      return { count: 1 };
+    };
+    prisma.auditLog.create = async ({ data }) => { auditEntry = data; };
+    prisma.refreshSession.updateMany = async ({ where, data }) => {
+      refreshUpdate = { where, data };
+      return { count: 1 };
+    };
+
+    const result = {};
+    await authController.logout({
+      user: { id: "user-id", role: { slug: "administrator" } },
+      authTokenVersion: 4
+    }, {
+      status(code) { result.status = code; return this; },
+      setHeader(name, value) { result.header = [name, value]; },
+      end() { result.ended = true; return this; }
+    }, (error) => { throw error; });
+
+    assert.equal(result.status, 204);
+    assert.equal(result.ended, true);
+    assert.deepEqual(result.header, [
+      "Set-Cookie",
+      `smart_erp_refresh=; HttpOnly; SameSite=Strict; Path=/api/auth; Max-Age=0${config.nodeEnv === "production" ? "; Secure" : ""}`
+    ]);
+    assert.equal(auditEntry.action, "auth.logout");
+    assert.deepEqual(refreshUpdate.where, { userId: "user-id", revokedAt: null });
+    assert.ok(refreshUpdate.data.revokedAt instanceof Date);
+  } finally {
+    prisma.user.updateMany = originalMethods.updateMany;
+    prisma.auditLog.create = originalMethods.createAuditLog;
+    prisma.refreshSession.updateMany = originalMethods.updateRefreshSessions;
+  }
+});
+
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("refresh rotates a valid session atomically and returns the new token only as an HttpOnly cookie", async () => {
   const originalTransaction = prisma.$transaction;
   const oldRefreshToken = "old-refresh-token";
@@ -982,6 +1057,10 @@ test("ERP dashboard, audit, and settings reject invalid or expired bearer tokens
   });
 });
 
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("auth endpoints validate registration and protect profile and task routes", async () => {
   await withServer(async (port) => {
     const registration = await fetch(`http://127.0.0.1:${port}/api/auth/register`, {
@@ -1003,8 +1082,16 @@ test("auth endpoints validate registration and protect profile and task routes",
     for (const route of [
       "/api/auth/me",
       "/api/erp/dashboard/dashboard",
+<<<<<<< HEAD
       "/api/erp/audit",
       "/api/erp/settings",
+=======
+<<<<<<< HEAD
+=======
+      "/api/erp/audit",
+      "/api/erp/settings",
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
       "/api/tasks",
       "/api/notifications",
       "/api/admin/users"
@@ -1015,6 +1102,25 @@ test("auth endpoints validate registration and protect profile and task routes",
   });
 });
 
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+test("the localhost development frontend can make credentialed API requests", async () => {
+  await withServer(async (port) => {
+    const response = await fetch(`http://127.0.0.1:${port}/api/auth/not-found`, {
+      method: "OPTIONS",
+      headers: {
+        origin: "http://localhost:3000",
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "content-type"
+      }
+    });
+
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get("access-control-allow-origin"), "http://localhost:3000");
+    assert.equal(response.headers.get("access-control-allow-credentials"), "true");
+=======
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
 test("development frontend loopback origins can make credentialed API requests", async () => {
   await withServer(async (port) => {
     for (const origin of ["http://localhost:3000", "http://127.0.0.1:3000", "http://127.0.0.1:5173"]) {
@@ -1031,6 +1137,10 @@ test("development frontend loopback origins can make credentialed API requests",
       assert.equal(response.headers.get("access-control-allow-origin"), origin);
       assert.equal(response.headers.get("access-control-allow-credentials"), "true");
     }
+<<<<<<< HEAD
+=======
+>>>>>>> a6ea6a1 (Update Smart ERP System)
+>>>>>>> ce4180a16aeaff68c4fcd6825c3fe3cb546d1de4
   });
 });
 
